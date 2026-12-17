@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security problem
+    url: https://github.com/tcmean/zker-hub-link/security/advisories/new
+    about: Report security problems privately, never as a public issue.
+  - name: Zeekr 7X findings
+    url: https://github.com/tcmean/zker-hub-link/blob/main/docs/findings/README.md
+    about: Check what is already known about the car's readings before opening a finding.

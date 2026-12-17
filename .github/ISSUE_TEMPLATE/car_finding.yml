@@ -1,0 +1,70 @@
+name: Car reading / finding
+description: A signal, value or behaviour you saw on a car
+title: "[Finding] "
+labels: ["car-finding"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never report while driving.** Remove VIN, plate, location, account ids, phone numbers and raw captures before posting.
+        Security problems go through private vulnerability reporting (see SECURITY.md), not a public issue.
+  - type: markdown
+    attributes:
+      value: |
+        Check docs/findings/README.md in the repository first: it may already be known.
+  - type: input
+    id: signal
+    attributes:
+      label: Signal or id
+      placeholder: "e.g. an ECARX or android.car property id"
+    validations:
+      required: true
+  - type: input
+    id: path
+    attributes:
+      label: Access path
+      description: The API, service or class you read it through.
+    validations:
+      required: true
+  - type: textarea
+    id: values
+    attributes:
+      label: Values seen, and when
+      description: What the car was doing at the time (parked, driving, charging, ...).
+    validations:
+      required: true
+  - type: input
+    id: car
+    attributes:
+      label: Car, market and software version
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: How it was observed
+      description: Which app or tool, and how often you saw it.
+    validations:
+      required: true
+  - type: dropdown
+    id: label
+    attributes:
+      label: Suggested label
+      options:
+        - measured
+        - community-reported
+        - unverified
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Source link
+      description: Where it was published, if it was not measured by you.
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: I removed VIN, plate, location, account ids, phone numbers and raw captures from this report.
+          required: true

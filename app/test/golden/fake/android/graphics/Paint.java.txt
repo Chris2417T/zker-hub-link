@@ -1,0 +1,72 @@
+package android.graphics;
+
+/** Test stand-in: keeps what a paint was set to and names itself by its renderer field, so a swapped paint shows in the log. */
+public class Paint {
+    public static final int ANTI_ALIAS_FLAG = 1;
+
+    public enum Style { FILL, STROKE, FILL_AND_STROKE }
+
+    public enum Align { LEFT, CENTER, RIGHT }
+
+    public String name = "?";
+    int color;
+    int alpha = 255;
+    float stroke;
+    float size;
+    Style style = Style.FILL;
+
+    public Paint() {
+    }
+
+    public Paint(int flags) {
+    }
+
+    public void setStyle(Style s) {
+        style = s;
+    }
+
+    public void setTextAlign(Align a) {
+    }
+
+    public Typeface setTypeface(Typeface t) {
+        return t;
+    }
+
+    public void setColor(int c) {
+        color = c;
+        alpha = c >>> 24;
+    }
+
+    public void setAlpha(int a) {
+        alpha = a;
+    }
+
+    public void setStrokeWidth(float w) {
+        stroke = w;
+    }
+
+    public void setTextSize(float s) {
+        size = s;
+    }
+
+    /** Each paint measures a little differently, so the number measured in the wrong paint changes the log. */
+    private float factor() {
+        return name.equals("tabInk") ? 0.58f : name.equals("numberInverted") ? 0.66f : 0.62f;
+    }
+
+    public float measureText(String t) {
+        return factor() * size * t.length();
+    }
+
+    public float ascent() {
+        return (name.equals("tabInk") ? -0.85f : -0.9f) * size;
+    }
+
+    public float descent() {
+        return 0.25f * size;
+    }
+
+    String desc() {
+        return name + " " + Integer.toHexString(color) + " a" + alpha + " w" + stroke + " s" + size + " " + style;
+    }
+}

@@ -1,0 +1,36 @@
+/* Neutral sign-in page for the site password gate (site-access.cjs).
+   It deliberately shows no game name, artwork or other site content. */
+:root{
+  --gate-bg:#f4f5f7; --gate-card:#ffffff; --gate-ink:#1d2430; --gate-muted:#5b6574;
+  --gate-line:#d9dde3; --gate-accent:#2f5bd3; --gate-accent-ink:#ffffff; --gate-error:#b3261e;
+  --gate-space:16px; --gate-radius:14px; --gate-touch:44px;
+}
+@media (prefers-color-scheme: dark){:root{
+  --gate-bg:#12161d; --gate-card:#1b212b; --gate-ink:#e8ebf0; --gate-muted:#9aa4b2;
+  --gate-line:#2c3441; --gate-accent:#8fb0ff; --gate-accent-ink:#0d1220; --gate-error:#ff8a80;
+}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:var(--gate-space);background:var(--gate-bg);color:var(--gate-ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.gate{width:100%;max-width:380px;background:var(--gate-card);border:1px solid var(--gate-line);border-radius:var(--gate-radius);padding:calc(var(--gate-space)*1.75)}
+h1{margin:0 0 4px;font-size:22px}
+.lead{margin:0 0 var(--gate-space);color:var(--gate-muted)}
+.status{min-height:1.5em;margin:0 0 8px;color:var(--gate-error);font-weight:600}
+.status:empty{min-height:0;margin:0}
+form{display:grid;gap:12px}
+label{font-weight:600}
+input[type=password]{width:100%;min-height:var(--gate-touch);padding:10px 12px;border:1px solid var(--gate-line);border-radius:10px;background:transparent;color:inherit;font:inherit}
+input[type=password]:focus-visible,button:focus-visible,input[type=checkbox]:focus-visible{outline:3px solid var(--gate-accent);outline-offset:2px}
+.remember{display:flex;gap:10px;align-items:center;font-weight:400;color:var(--gate-muted);min-height:var(--gate-touch)}
+.remember input{width:22px;height:22px}
+button{min-height:var(--gate-touch);border:0;border-radius:10px;background:var(--gate-accent);color:var(--gate-accent-ink);font-family:inherit;font-size:16px;font-weight:600;cursor:pointer}
+/* Older builds list on the download page (serve.cjs) */
+details.older{margin:0 0 var(--gate-space)}
+details.older summary{display:flex;align-items:center;min-height:var(--gate-touch);font-weight:600;cursor:pointer}
+details.older summary:focus-visible,a.build-link:focus-visible{outline:3px solid var(--gate-accent);outline-offset:2px}
+ul.builds{list-style:none;margin:0;padding:0}
+ul.builds li{padding:12px 0;border-top:1px solid var(--gate-line)}
+ul.builds p{margin:0 0 4px;overflow-wrap:anywhere}
+.build-title{font-weight:600}
+.build-meta,.build-hash{color:var(--gate-muted)}
+.build-hash code{overflow-wrap:anywhere}
+a.build-link{display:inline-flex;align-items:center;min-height:var(--gate-touch);color:var(--gate-accent);font-weight:600}

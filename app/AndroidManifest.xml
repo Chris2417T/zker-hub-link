@@ -1,0 +1,55 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.zkerhub.link">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35" />
+    <!-- Camera metadata only (sizes, IDs, availability). The probe never opens a camera. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Which networks exist (Wi-Fi, 4G). The probe part sends no traffic. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Only for the turn-signal, AC-limit and drive steps' background watch (BackgroundWatch, at most 30 minutes). Normal permission. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <!-- Lets the app see every package, to list the system apps and their services (names only; nothing is started or queried). -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <!-- Speed-limit app part only (com.zkerhub.link.app): own position, overlay on the screen and HUD. INTERNET is off until stage A5 (DECISIONS S43). -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <queries>
+        <package android:name="com.vlite.sdk" />
+        <package android:name="com.puneetlj.box" />
+        <package android:name="com.geely.pma.settings" />
+        <package android:name="com.zeekr.coreservice" />
+        <package android:name="com.ecarx.xsf.carservice" />
+        <package android:name="com.ecarx.applab" />
+        <package android:name="com.zeekr.applab" />
+        <package android:name="com.android.car" />
+        <package android:name="com.google.android.projection.gearhead" />
+        <package android:name="com.android.car.settings" />
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+    <application android:name="com.zkerhub.link.readings.ProbeApp" android:label="Zker Hub Link" android:icon="@mipmap/ic_launcher" android:theme="@style/ZkerTheme" android:allowBackup="false" android:usesCleartextTraffic="false" android:debuggable="true">
+        <!-- Car readings: no launcher icon since S61; the Speed Limit screen's "Car readings" button opens it, in developer mode only (S137, S140). -->
+        <activity android:name="com.zkerhub.link.readings.MainActivity" android:theme="@style/ZkerTheme" android:exported="true" android:screenOrientation="unspecified" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode" />
+        <!-- Speed Limit: the one launcher icon and screen (DECISIONS S46, S61). -->
+        <activity android:name="com.zkerhub.link.app.SpeedLimitActivity" android:icon="@mipmap/ic_launcher" android:exported="true" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <!-- Settings (DECISIONS S64): private, one instance, opened from the Speed Limit screen and from the rail's Settings button. -->
+        <activity android:name="com.zkerhub.link.app.SettingsActivity" android:exported="false" android:launchMode="singleTop" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode" />
+        <!-- Charging page (charge-tracker E4): private, opened from the Charging card and the tracker's notification; reads the stored sessions only. -->
+        <activity android:name="com.zkerhub.link.app.ChargeActivity" android:exported="false" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode" />
+        <!-- Corrections (DECISIONS S66, S68): the map, the edits list and the road search; private, opened from the Speed Limit screen. -->
+        <activity android:name="com.zkerhub.link.app.CorrectionsActivity" android:exported="false" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode" />
+        <!-- No foregroundServiceType: not required on Android 12 (the head unit); targetSdk 35 only enforces it on 14+. -->
+        <service android:name="com.zkerhub.link.readings.BackgroundWatch" android:exported="false" />
+        <!-- The drive (DECISIONS S48 G1, S50): the type "location" needs no extra permission on Android 12. Private, no filter. -->
+        <service android:name="com.zkerhub.link.app.DriveService" android:exported="false" android:foregroundServiceType="location" />
+        <!-- The charging tracker (DECISIONS C2, C5, C6): private, no filter, no type and so no extra permission. -->
+        <service android:name="com.zkerhub.link.app.ChargeService" android:exported="false" />
+    </application>
+</manifest>

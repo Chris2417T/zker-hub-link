@@ -1,0 +1,703 @@
+# What com.zkerhub.link.app classes may refer to (DECISIONS S29). Checked on the compiled classes by ClassGate.
+# One entry per line: "java/lang/String" allows the whole class; "java/lang/Class#getName" allows one member.
+# No package or wildcard entries. ClassGate also refuses a fixed deny list whatever is written here
+# (reflection, invoke, class loaders, Runtime, cameras, wake locks, alarms, jobs, downloads, WebView).
+# Network classes (java.net, javax.net, android.net) are allowed only in TomTomClient, startForeground only in
+# DriveService and ChargeService, AppKeys only in TomTomClient: those are not listed here. Classes of the app's own package are free.
+# Each stage adds only what it needs; its refuter reviews the additions.
+java/lang/Object
+java/lang/String
+java/lang/Class#getName
+java/lang/Class#getSimpleName
+# Stage A1/A2 (builder 36): pure JDK value classes used by the warning engine and the OSM limit reader.
+java/lang/Enum
+java/lang/Math
+java/lang/Double
+java/lang/Long
+java/lang/StringBuilder
+java/util/List
+java/util/ArrayList
+java/util/Arrays
+java/util/Collections
+java/util/zip/CRC32
+java/io/InputStream
+java/io/ByteArrayOutputStream
+java/io/IOException
+# Stage A3a (builder 43, DECISIONS S46-S50): the drive frame. Android UI, location, audio, service and notification
+# members and the plain types they need. A class with member lines has no class line of its own.
+android/content/ContextWrapper#getApplicationInfo
+android/content/pm/ApplicationInfo#icon
+android/app/Activity#<init>
+android/app/Activity#onConfigurationChanged
+android/app/Activity#onCreate
+android/app/Activity#onDestroy
+android/app/Activity#onPause
+android/app/Activity#onResume
+android/app/Activity#requestPermissions
+android/app/Activity#setContentView
+android/app/Activity#startActivity
+android/app/Notification
+android/app/Notification$Action
+android/app/Notification$Action$Builder#<init>
+android/app/Notification$Action$Builder#build
+android/app/Notification$Builder#<init>
+android/app/Notification$Builder#addAction
+android/app/Notification$Builder#build
+android/app/Notification$Builder#setContentText
+android/app/Notification$Builder#setContentTitle
+android/app/Notification$Builder#setOngoing
+android/app/Notification$Builder#setSmallIcon
+android/app/NotificationChannel#<init>
+android/app/NotificationManager#createNotificationChannel
+android/app/PendingIntent#getService
+android/app/Service#<init>
+android/app/Service#onDestroy
+android/app/Service#stopForeground
+android/app/Service#stopSelf
+android/content/BroadcastReceiver#<init>
+android/content/Context#checkSelfPermission
+android/content/Context#getResources
+android/content/Context#getSharedPreferences
+android/content/Context#getSystemService
+android/content/ContextWrapper#getPackageName
+android/content/ContextWrapper#getResources
+android/content/ContextWrapper#registerReceiver
+android/content/ContextWrapper#startService
+android/content/ContextWrapper#unregisterReceiver
+android/content/Intent#<init>
+android/content/Intent#getAction
+android/content/Intent#setAction
+# S61 (brief 58): the "Car probe" button names the probe screen as a string in setClassName
+android/content/Intent#setClassName
+android/content/IntentFilter#<init>
+android/content/SharedPreferences#edit
+android/content/SharedPreferences#getBoolean
+android/content/SharedPreferences$Editor#apply
+android/content/SharedPreferences$Editor#putBoolean
+android/content/pm/ServiceInfo
+android/content/res/Configuration#uiMode
+android/content/res/Resources#getConfiguration
+android/content/res/Resources#getDisplayMetrics
+android/content/res/Resources#getIdentifier
+android/content/res/Resources#openRawResource
+android/graphics/Canvas#drawCircle
+android/graphics/Canvas#drawRoundRect
+android/graphics/Canvas#drawText
+android/graphics/Canvas#restore
+android/graphics/Canvas#save
+android/graphics/Canvas#translate
+android/graphics/DashPathEffect#<init>
+android/graphics/Paint#<init>
+android/graphics/Paint#ascent
+android/graphics/Paint#descent
+android/graphics/Paint#measureText
+android/graphics/Paint#setAlpha
+android/graphics/Paint#setColor
+android/graphics/Paint#setPathEffect
+android/graphics/Paint#setStrokeWidth
+android/graphics/Paint#setStyle
+android/graphics/Paint#setTextAlign
+android/graphics/Paint#setTextSize
+android/graphics/Paint#setTypeface
+android/graphics/Paint$Align#CENTER
+android/graphics/Paint$Align#LEFT
+android/graphics/Paint$Align#RIGHT
+android/graphics/Paint$Style#FILL
+android/graphics/Paint$Style#STROKE
+android/graphics/Paint$Style#FILL_AND_STROKE
+android/graphics/PathEffect
+android/graphics/PixelFormat
+android/graphics/Typeface#DEFAULT
+android/graphics/Typeface#DEFAULT_BOLD
+android/graphics/Typeface#create
+android/location/Location#getAccuracy
+android/location/Location#getBearing
+android/location/Location#getBearingAccuracyDegrees
+android/location/Location#getLatitude
+android/location/Location#getLongitude
+android/location/Location#getSpeed
+android/location/Location#hasAccuracy
+android/location/Location#hasBearing
+android/location/Location#hasBearingAccuracy
+android/location/Location#hasSpeed
+android/location/LocationListener
+android/location/LocationManager#removeUpdates
+android/location/LocationManager#requestLocationUpdates
+android/media/AudioAttributes
+android/media/AudioAttributes$Builder#<init>
+android/media/AudioAttributes$Builder#build
+android/media/AudioAttributes$Builder#setContentType
+android/media/AudioAttributes$Builder#setUsage
+android/media/AudioFocusRequest
+android/media/AudioFocusRequest$Builder#<init>
+android/media/AudioFocusRequest$Builder#build
+android/media/AudioFocusRequest$Builder#setAudioAttributes
+android/media/AudioFocusRequest$Builder#setOnAudioFocusChangeListener
+# the empty listener only gives each focus request its own identity, so one sound giving its focus back cannot take another one's (gear-tones G11a)
+android/media/AudioManager$OnAudioFocusChangeListener
+android/media/AudioFormat
+android/media/AudioFormat$Builder#<init>
+android/media/AudioFormat$Builder#build
+android/media/AudioFormat$Builder#setChannelMask
+android/media/AudioFormat$Builder#setEncoding
+android/media/AudioFormat$Builder#setSampleRate
+android/media/AudioManager#abandonAudioFocusRequest
+android/media/AudioManager#requestAudioFocus
+android/media/AudioTrack#play
+android/media/AudioTrack#release
+android/media/AudioTrack#setVolume
+android/media/AudioTrack#stop
+android/media/AudioTrack#write
+android/media/AudioTrack$Builder#<init>
+android/media/AudioTrack$Builder#build
+android/media/AudioTrack$Builder#setAudioAttributes
+android/media/AudioTrack$Builder#setAudioFormat
+android/media/AudioTrack$Builder#setBufferSizeInBytes
+android/media/AudioTrack$Builder#setTransferMode
+android/os/Build
+android/os/Build$VERSION#SDK_INT
+android/os/Handler#<init>
+android/os/Handler#postDelayed
+android/os/Handler#removeCallbacks
+android/os/Looper#getMainLooper
+android/os/SystemClock#elapsedRealtime
+android/provider/Settings#canDrawOverlays
+android/util/DisplayMetrics#density
+android/view/Choreographer#getInstance
+android/view/Choreographer#postFrameCallback
+android/view/Choreographer#removeFrameCallback
+android/view/Choreographer$FrameCallback
+android/view/ContextThemeWrapper#getResources
+android/view/Gravity
+android/view/MotionEvent#getAction
+android/view/MotionEvent#getX
+android/view/MotionEvent#getY
+android/view/View#<init>
+android/view/View#getHeight
+android/view/View#getWidth
+android/view/View#invalidate
+android/view/View#setMeasuredDimension
+android/view/View$OnClickListener
+android/view/WindowManager#addView
+android/view/WindowManager#removeViewImmediate
+android/view/WindowManager$LayoutParams#<init>
+android/view/WindowManager$LayoutParams#gravity
+# B-3 (builder 71): the edge window's opacity, at most 0.8 so touches pass through it on Android 12 (refuter-67 K20)
+android/view/WindowManager$LayoutParams#alpha
+android/widget/Button#<init>
+android/widget/Button#setEnabled
+android/widget/Button#setOnClickListener
+android/widget/Button#setText
+android/widget/CheckBox#<init>
+android/widget/CheckBox#setChecked
+android/widget/CheckBox#setEnabled
+android/widget/CheckBox#setOnCheckedChangeListener
+android/widget/CheckBox#setText
+android/widget/CheckBox#setTextColor
+android/widget/CompoundButton
+android/widget/CompoundButton$OnCheckedChangeListener
+android/widget/LinearLayout#<init>
+android/widget/LinearLayout#addView
+android/widget/LinearLayout#setOrientation
+android/widget/LinearLayout#setPadding
+android/widget/ScrollView#<init>
+android/widget/ScrollView#addView
+android/widget/ScrollView#setBackgroundColor
+android/widget/TextView#<init>
+android/widget/TextView#setPadding
+android/widget/TextView#setText
+android/widget/TextView#setTextColor
+android/widget/TextView#setTextSize
+java/lang/CharSequence
+java/lang/Exception
+java/lang/IllegalArgumentException
+java/lang/IllegalStateException
+java/lang/Runnable#run
+java/lang/RuntimeException
+java/lang/SecurityException
+java/lang/UnsupportedOperationException
+java/util/Iterator#hasNext
+java/util/Iterator#next
+android/media/AudioTrack#getPlayState
+android/media/AudioTrack#setNotificationMarkerPosition
+android/media/AudioTrack#setPlaybackPositionUpdateListener
+android/media/AudioTrack$OnPlaybackPositionUpdateListener
+# Types that are only named in a signature (no call on them): one harmless member each opens the type, not the class
+android/os/IBinder#isBinderAlive
+android/os/Bundle#isEmpty
+android/content/ComponentName#getPackageName
+android/view/ViewGroup#getChildCount
+android/view/ViewGroup$LayoutParams#<init>
+# Stage A4 (builder 48, DECISIONS S53, S54 item 2): the HUD sign. Named members only: no createVirtualDisplay, no Presentation.
+android/hardware/display/DisplayManager#getDisplays
+android/hardware/display/DisplayManager#registerDisplayListener
+android/hardware/display/DisplayManager#unregisterDisplayListener
+android/hardware/display/DisplayManager$DisplayListener
+android/view/Display#getDisplayId
+android/view/Display#getRealSize
+android/view/Display#getState
+# S119 (builder 158): the About screen lines. Real metrics per display, never Build; the line text is selectable to copy.
+android/app/Activity#getSystemService
+android/view/Display#getName
+android/view/Display#getRealMetrics
+android/util/DisplayMetrics#<init>
+android/util/DisplayMetrics#densityDpi
+android/content/res/Configuration#fontScale
+android/widget/TextView#setTextIsSelectable
+android/graphics/Point#<init>
+android/graphics/Point#x
+android/graphics/Point#y
+android/content/Context#createDisplayContext
+android/view/WindowManager#updateViewLayout
+android/view/WindowManager$LayoutParams#x
+android/view/WindowManager$LayoutParams#y
+android/graphics/Canvas#drawColor
+android/graphics/Canvas#drawRect
+android/content/SharedPreferences#getInt
+android/content/SharedPreferences$Editor#putInt
+android/view/View#setEnabled
+android/view/View$OnTouchListener
+android/widget/Button#setOnTouchListener
+android/widget/LinearLayout#getVisibility
+android/widget/LinearLayout#setVisibility
+android/widget/TextView#setVisibility
+android/widget/SeekBar#<init>
+android/widget/SeekBar#setMax
+android/widget/SeekBar#setProgress
+android/widget/SeekBar#setOnSeekBarChangeListener
+android/widget/SeekBar$OnSeekBarChangeListener
+# Stage A3-car (builder 53, DECISIONS S57): the one probe member the app may name, and the exception the number parse can throw.
+com/zkerhub/link/readings/CarSensors#read(I)Ljava/lang/String;
+com/zkerhub/link/readings/CarSensors#readFloat(I)Ljava/lang/String;
+java/lang/NumberFormatException
+# Stage S70 (builder 78): the screen check frames. alpha: the frames are 80 % opaque; getLocationOnScreen and getDisplay: the centre label
+# shows the window's real bounds and the display size; getApplicationContext: the switch outlives the screen that turns it on.
+android/view/WindowManager$LayoutParams#alpha
+android/view/View#getLocationOnScreen
+android/view/View#getDisplay
+android/content/Context#getApplicationContext
+# Stage A3b B-1 (builder 70, DECISIONS S64 S65): settings screen, live apply, brand look, rail drag and hide.
+android/app/Activity#finish
+android/app/Activity#getWindow
+android/content/ContextWrapper#startActivity
+android/content/Intent#addFlags
+android/content/SharedPreferences#getAll
+android/content/SharedPreferences#registerOnSharedPreferenceChangeListener
+android/content/SharedPreferences#unregisterOnSharedPreferenceChangeListener
+android/content/SharedPreferences$Editor#clear
+android/content/SharedPreferences$Editor#putLong
+android/content/SharedPreferences$Editor#remove
+android/content/res/ColorStateList#valueOf
+android/graphics/drawable/GradientDrawable#<init>
+android/graphics/drawable/GradientDrawable#setColor
+android/graphics/drawable/GradientDrawable#setCornerRadius
+android/util/DisplayMetrics#heightPixels
+android/util/DisplayMetrics#widthPixels
+android/view/MotionEvent#getActionMasked
+android/view/MotionEvent#getRawX
+android/view/MotionEvent#getRawY
+android/view/View#requestLayout
+android/view/View#setBackground
+android/view/View#setSystemUiVisibility
+android/view/Window#getDecorView
+android/view/Window#setNavigationBarColor
+android/view/Window#setStatusBarColor
+# S89 (brief 112): bar appearance changes live through the window's controller, from RailWindow only
+android/view/Window#getInsetsController
+android/view/WindowInsetsController#setSystemBarsAppearance
+android/widget/LinearLayout#getChildAt
+android/widget/LinearLayout#getChildCount
+android/widget/LinearLayout#removeAllViews
+android/widget/LinearLayout#setBackground
+android/widget/LinearLayout#setBackgroundColor
+android/widget/LinearLayout#setGravity
+android/widget/LinearLayout$LayoutParams#<init>
+android/widget/LinearLayout$LayoutParams#leftMargin
+android/widget/LinearLayout$LayoutParams#topMargin
+android/widget/SeekBar#setMinimumHeight
+android/widget/SeekBar#setProgressBackgroundTintList
+android/widget/SeekBar#setProgressTintList
+android/widget/SeekBar#setThumbTintList
+android/widget/TextView#setAlpha
+android/widget/TextView#setBackground
+android/widget/TextView#setEnabled
+android/widget/TextView#setGravity
+android/widget/TextView#setMinHeight
+android/widget/TextView#setMinWidth
+android/widget/TextView#setOnClickListener
+android/widget/TextView#setOnTouchListener
+java/lang/Boolean
+java/lang/Integer
+java/util/Collection
+java/util/HashMap
+java/util/HashSet
+java/util/Map
+java/util/Map$Entry
+java/util/Set
+# B-1 round 2: two interface and type classes named only in signatures.
+android/content/SharedPreferences$OnSharedPreferenceChangeListener
+android/graphics/drawable/Drawable
+# B-4(builder 92): the saved looks and the Visual page. putString stores a look as text; Comparator sorts the saved looks by number; onStop stops a running Preview.
+android/content/SharedPreferences$Editor#putString
+java/util/Comparator
+android/app/Activity#onStop
+# S79 (brief 102): the wrapping button row (ChoiceRow), the system-bar insets and no mid-word breaks. Layout and text only.
+android/view/ViewGroup#<init>
+android/view/ViewGroup#addView
+android/view/ViewGroup#getChildAt
+android/view/ViewGroup#measureChild
+android/view/View$MeasureSpec#getSize
+android/view/View#getVisibility
+# UI step 4 (builder 12): the slider's bubble rises above its row, so the Slider asks its parents not to clip it
+android/view/View#onAttachedToWindow
+android/view/ViewGroup#setClipChildren
+android/view/View#getMeasuredWidth
+android/view/View#getMeasuredHeight
+android/view/View#resolveSize
+android/view/View#layout
+android/widget/ScrollView#setFitsSystemWindows
+android/text/Layout
+android/widget/TextView#setBreakStrategy
+android/widget/TextView#setHyphenationFrequency
+# Brief 118: the slider takes the system touch slop, so a swipe across it scrolls the page and a tap that does not move jumps the thumb.
+android/view/ViewConfiguration#get
+android/view/ViewConfiguration#getScaledTouchSlop
+android/view/ViewConfiguration#getDoubleTapTimeout
+# S83 (builder 106): the touch slider, the switch and the nav icons are drawn views (round rects, circles, lines), the Settings screen has three columns with a preview column, rows are bordered cards with dots, and a day or night change keeps the scroll position.
+android/graphics/RectF
+android/graphics/Canvas#drawLine
+android/graphics/Paint#setAntiAlias
+android/graphics/drawable/GradientDrawable#setBounds
+android/graphics/drawable/GradientDrawable#setShape
+android/graphics/drawable/GradientDrawable#setSize
+android/graphics/drawable/GradientDrawable#setStroke
+android/view/View#getMinimumHeight
+android/view/View#getParent
+android/view/View#isEnabled
+android/view/View#setMinimumHeight
+android/view/View#setVisibility
+android/view/ViewGroup#removeAllViews
+android/view/ViewParent
+android/widget/FrameLayout
+android/widget/FrameLayout$LayoutParams
+android/widget/LinearLayout#setLayoutParams
+android/widget/LinearLayout#setOnClickListener
+android/widget/ScrollView#getScrollY
+android/widget/ScrollView#post
+android/widget/ScrollView#setDescendantFocusability
+android/widget/ScrollView#setScrollY
+android/widget/ScrollView#onMeasure
+android/widget/TextView#getText
+android/widget/TextView#setCompoundDrawablePadding
+android/widget/TextView#setCompoundDrawables
+# A3c (builder 93, DECISIONS S14, S65, S67, S73 G7): the quick button and its panel. Drawing and touch members only.
+# The brand outline icons (24 grid, stroke 1.7, round caps) are drawn with lines, ovals and stroked circles.
+android/graphics/Canvas#drawLine
+android/graphics/Canvas#drawOval
+android/graphics/Paint#setStrokeCap
+android/graphics/Paint$Cap
+# The panel's root view gets ACTION_OUTSIDE (FLAG_WATCH_OUTSIDE_TOUCH) so a tap outside closes it and still reaches the app below.
+android/widget/LinearLayout#setOnTouchListener
+# The panel hides its item list while only the Undo bar shows.
+android/widget/ScrollView#setVisibility
+# A3c rework (builder 107, DECISIONS S78): the panel's open and close motion and the button's press feedback. Scale, pivot and
+# opacity of a view, set from the clock by Anim (never an animator); nothing here starts a frame or a timer.
+android/view/View#getAlpha
+android/view/View#setAlpha
+android/view/View#setPivotX
+android/view/View#setPivotY
+android/view/View#setScaleX
+android/view/View#setScaleY
+# A7 corrections (builder 94, DECISIONS S66, S68): the map, the edits list, the search box and the edits file.
+# The corrections screen opens the map file and builds the geometry on a thread of its own, and hands it back to the screen's thread.
+java/lang/Thread#<init>
+java/lang/Thread#setDaemon
+java/lang/Thread#start
+android/app/Activity#runOnUiThread
+java/lang/OutOfMemoryError
+# The edits file lives in the app's own files folder; File and Files only read and write that file, its temp copy, its backup.
+android/content/ContextWrapper#getFilesDir
+java/io/File#<init>
+java/io/File#delete
+java/io/File#exists
+java/io/File#getAbsoluteFile
+java/io/File#getParentFile
+java/io/File#getPath
+java/io/File#isDirectory
+java/io/File#isFile
+java/io/File#listFiles
+java/io/File#getName
+java/io/File#mkdirs
+java/io/File#toPath
+# Typeface.createFromFile, for the sprint clock face (builder-30, SP29/SP31): the bundled font is copied from res/raw to the app's files folder and loaded from there; the system can only read a font from a file.
+android/graphics/Typeface#createFromFile
+# The same files folder, asked of the Context the sprint window was made with (the folder above is asked of a service).
+android/content/Context#getFilesDir
+java/io/FileOutputStream#<init>
+java/io/FileOutputStream#close
+java/io/FileOutputStream#flush
+java/io/FileOutputStream#getFD
+java/io/FileOutputStream#write
+java/io/FileDescriptor#sync
+java/lang/Throwable#addSuppressed
+java/nio/charset/Charset#name
+java/nio/charset/StandardCharsets#UTF_8
+java/nio/file/CopyOption#getClass
+java/nio/file/Files#copy
+java/nio/file/Files#move
+java/nio/file/Files#readAllBytes
+java/nio/file/Path#toFile
+java/nio/file/StandardCopyOption#ATOMIC_MOVE
+java/nio/file/StandardCopyOption#REPLACE_EXISTING
+# The date of an edit is kept as yyyymmdd from the wall clock.
+java/lang/System#currentTimeMillis
+# Search folds case with Locale.ROOT and sorts the road names; the edits list groups roads in a sorted map.
+java/util/Locale#ROOT
+java/util/Comparator#compare
+java/util/TreeMap#<init>
+java/util/TreeMap#get
+java/util/TreeMap#put
+java/util/TreeMap#values
+# The map view: lines drawn in one call per colour, a scaled canvas, round caps, a second finger and the row views of a list.
+android/graphics/Canvas#drawLines
+android/graphics/Canvas#scale
+android/graphics/Paint#setStrokeCap
+android/graphics/Paint$Cap#ROUND
+android/view/MotionEvent#getActionIndex
+# fine-position F8 (builder 02): the position control reads only its owner finger, by pointer id
+android/view/MotionEvent#getPointerId
+android/view/MotionEvent#findPointerIndex
+android/view/MotionEvent#getPointerCount
+android/view/View#getParent
+android/view/ViewParent#getParent
+android/view/View#getTag
+android/view/View#setTag
+android/widget/LinearLayout#getTag
+android/widget/LinearLayout#setTag
+android/widget/LinearLayout#removeView
+android/content/Context#getPackageName
+# The edits list: a list view with an adapter that recycles its rows.
+android/widget/ListView#<init>
+android/widget/ListView#setAdapter
+android/widget/ListView#setDivider
+android/widget/ListAdapter#getCount
+android/widget/BaseAdapter#<init>
+android/widget/BaseAdapter#notifyDataSetChanged
+# The road search box: one text field and a watcher that searches as the owner types.
+android/widget/EditText#<init>
+android/widget/EditText#addTextChangedListener
+android/widget/EditText#getText
+android/widget/EditText#setBackground
+android/widget/EditText#setHint
+android/widget/EditText#setHintTextColor
+android/widget/EditText#setMinHeight
+android/widget/EditText#setSingleLine
+android/widget/EditText#setText
+android/widget/EditText#setTextColor
+android/widget/EditText#setTextSize
+android/text/TextWatcher
+android/text/Editable#toString
+# The rail list slides out from under its sign: the content is clipped to the part that has opened (S93).
+android/graphics/Canvas#clipRect
+# The Undo pill cuts its text with an ellipsis and caps its width (S113).
+android/widget/TextView#setSingleLine
+android/widget/TextView#setEllipsize
+android/widget/TextView#setMaxWidth
+android/text/TextUtils$TruncateAt
+android/text/TextUtils
+# The Visual page folder (S114): top-corner-only tab shapes, the chosen tab joined to the panel, the strip raised over it.
+android/graphics/drawable/GradientDrawable#setCornerRadii
+android/graphics/drawable/LayerDrawable
+android/graphics/drawable/LayerDrawable#<init>
+android/graphics/drawable/LayerDrawable#setLayerInset
+android/widget/TextView#setTag
+android/widget/TextView#getTag
+android/widget/LinearLayout#setZ
+android/widget/LinearLayout#getLayoutParams
+# S120 (brief 160): the screen starts the drive when it comes to the front (onStart), and Exit stops the drive service and the probe's
+# background watch (stopService on a service that is not running does nothing) and finishes every task of the app, with no process kill.
+android/app/Activity#onStart
+android/app/ActivityManager#getAppTasks
+android/app/ActivityManager$AppTask#finishAndRemoveTask
+android/content/ContextWrapper#stopService
+# Brief 171 (S89a): an activity recreates on a change of day or night and keeps its page, scroll and map view in one saved array
+android/app/Activity#recreate
+android/app/Activity#onSaveInstanceState
+android/os/Bundle#putDoubleArray
+android/os/Bundle#getDoubleArray
+# S124 step 1 (builder 01): the day or night crossfade finds the screen content frame by id and keeps the old screen under the new one for the fade
+android/app/Activity#findViewById
+android/view/ViewGroup#removeView
+# Free rail placement (builder 177, DECISIONS S88, S88a, S136, S136a, refuter 172 H3): the free area of the screen (read-only window
+# metrics less the system bars) so the rail and the quick button are placed inside it, and a layer for the style change's crossfade.
+android/graphics/Canvas#saveLayerAlpha
+android/graphics/Canvas#restoreToCount
+android/view/WindowManager#getCurrentWindowMetrics
+android/view/WindowMetrics#getWindowInsets
+android/view/WindowMetrics#getBounds
+android/view/WindowInsets#getInsetsIgnoringVisibility
+android/view/WindowInsets$Type#systemBars
+android/view/WindowInsets$Type#displayCutout
+android/graphics/Insets#left
+android/graphics/Insets#right
+android/graphics/Insets#top
+android/graphics/Insets#bottom
+android/graphics/Rect#width
+android/graphics/Rect#height
+# one-look (brief 03): What's new page, developer mode, last seen version (no new network, service or wake lock)
+android/app/Activity#onBackPressed
+android/content/SharedPreferences#getString
+android/os/Bundle#getBoolean
+android/os/Bundle#putBoolean
+android/widget/LinearLayout#setFitsSystemWindows
+android/widget/LinearLayout#setMinimumWidth
+android/widget/ScrollView#setVerticalFadingEdgeEnabled
+android/widget/TextView#setContentDescription
+# S186c (any-start): the screen-on read for the sleep rules; ClassGate denies every other PowerManager member
+android/os/PowerManager#isInteractive
+# S146 step 2 (builder 04): the settings frame. The pane reads its height to decide on a second column and fades where it still scrolls; the menu item of the open page is bold; the preview column is sized per page.
+android/widget/ScrollView#getHeight
+android/widget/ScrollView#setFadingEdgeLength
+android/widget/ScrollView#setLayoutParams
+android/widget/TextView#setTypeface
+# S121 grid (builder 05): the slider card measures each of its five columns to an exact width.
+android/view/View#measure
+android/view/View$MeasureSpec#makeMeasureSpec
+# UI step 3 (S173, S185): the drive notification gets Chime and Exit actions. It is made again in place when the chime switch changes (notify, same id, no new alert), and the shared Exit stops services through a Context.
+android/app/Notification$Builder#setOnlyAlertOnce
+android/app/NotificationManager#notify
+android/content/Context#stopService
+# UI step 7 (builder 13): the logo's two bars are slanted shapes (Path); the hub's strip reads this app's own running services by class name (S174 O2, no bind, no receiver); the settings menu keeps the open page in view; the hub card has a least height
+android/graphics/Path
+android/graphics/Canvas#drawPath
+# Power meters B-M1 (builder 07, M8c): the Motorsport sweep is arcs; drawArc is replayed from the pure plan, always with useCenter false (pinned in PowerTests)
+android/graphics/Canvas#drawArc
+android/app/ActivityManager#getRunningServices
+android/app/ActivityManager$RunningServiceInfo
+android/content/ComponentName#getClassName
+android/view/View#getTop
+android/view/View#getBottom
+android/widget/ScrollView#scrollTo
+android/widget/LinearLayout#setMinimumHeight
+# DD3 (builder 03): the driver screen test on About. Display#getFlags only reads a display's flag bits for the developer list (the names
+# of SECURE, PRIVATE, PRESENTATION and so on), so the owner can report what the car's driver screen is; it opens nothing and writes nothing.
+android/view/Display#getFlags
+# power-float-controls C1a: the floating power bar's Settings button names the Settings page in an intent extra; Settings reads it in onCreate and onNewIntent
+android/content/Context#startActivity
+android/content/Intent#putExtra
+android/content/Intent#getStringExtra
+android/app/Activity#getIntent
+android/app/Activity#setIntent
+android/app/Activity#onNewIntent
+# F5h: the top-bar logo is the height of a capital H in the title paint (Paint#getTextBounds into a Rect)
+android/graphics/Rect#<init>
+android/graphics/Paint#getTextBounds
+# N1 (builder 02): the About notification readout, developer mode only; reads of what the system holds, no post, cancel or change.
+# NotificationManager.areNotificationsEnabled: whether the app's notifications are on at all (a switch off would hide ours).
+android/app/NotificationManager#areNotificationsEnabled
+# NotificationManager.getNotificationChannel: the drive channel as the system holds it (the importance may differ from what was asked).
+android/app/NotificationManager#getNotificationChannel
+# NotificationManager.getActiveNotifications: the notifications the system lists as showing (is ours among them).
+android/app/NotificationManager#getActiveNotifications
+# NotificationChannel.getImportance: the channel's importance as read back.
+android/app/NotificationChannel#getImportance
+# StatusBarNotification: the type getActiveNotifications returns; its id, package and notification (for the channel id) are read.
+android/service/notification/StatusBarNotification#getId
+android/service/notification/StatusBarNotification#getPackageName
+android/service/notification/StatusBarNotification#getNotification
+# Activity.onWindowFocusChanged: the super call of the override that stops the readout when the window loses focus (pause and destroy are pinned whole).
+android/app/Activity#onWindowFocusChanged
+# hud-edge-glow B2 (builder 03, D4a): the Power bar preview ends its demo when its window goes or it is detached (View#onWindowVisibilityChanged, onDetachedFromWindow, below); the power edge looks glow with one unit gradient per colour, built when the colours change and never per frame; motion is a canvas scale. Gradients only, no mask filter or shadow layer.
+android/graphics/LinearGradient#<init>
+android/graphics/Shader
+android/graphics/Shader$TileMode#CLAMP
+android/graphics/Paint#setShader
+android/view/View#onWindowVisibilityChanged
+android/view/View#onDetachedFromWindow
+# hud-signals-b1 (hud-edge-glow D4a, builder 02): gradient fills for the turn-signal looks (Linear/RadialGradient, Shader and TileMode.CLAMP, Paint#setShader), made once per settings change and never per frame; Paint$Join and Paint#setStrokeJoin because the line-shaped arrows 7 (outline, mitre join) and 8 (rounded, round join) set their line joins; no mask filter, shadow layer or software layer.
+android/graphics/LinearGradient
+android/graphics/RadialGradient
+android/graphics/Shader$TileMode
+android/graphics/Paint$Join
+android/graphics/Paint#setStrokeJoin
+# N2d (builder 09): the drive notification has two channels: a new DEFAULT one with no vibration (N2c: the car's default sound plays once per drive start) and the original LOW one for Silent. Neither is deleted.
+# NotificationChannel.enableVibration: false, so the channel does not vibrate.
+android/app/NotificationChannel#enableVibration
+# power-colour (power-bar D12a, kept by D26b 6): the one RadialGradient#<init> is the turn-signal looks' (SignalPainter), built once per settings change and never per frame; the Stand out plate that first needed it is gone (D26). The power bar and meter draw no gradient at all, and a test keeps RadialGradient out of their classes.
+android/graphics/RadialGradient#<init>
+# quick-hub (builder 04, Q4, Q5): the quick panel's box and rows draw with the rail's own code (QuickBox, QuickRow, RailButtons): setWillNotDraw so the box draws its own background, getDefaultSize for a row's width, View#setPadding and View#setOnTouchListener on that box (inherited through it); the item area's fixed height (LayoutParams#height) and the Undo bar's two lines (TextView#setMaxLines, setEllipsize is listed above). Drawing, layout and touch only.
+android/view/View#setWillNotDraw
+android/view/View#setPadding
+android/view/View#setOnTouchListener
+android/view/View#getDefaultSize
+android/widget/LinearLayout$LayoutParams#height
+android/widget/TextView#setMaxLines
+# home D-B (B3): the Allow location tap, refused for good (the system shows no prompt), opens this app's page in the system settings; the intent's data is built by parseUri, so no android.net class is named; the Car readings chip is written on a change only
+android/content/Intent#parseUri
+android/app/Activity#shouldShowRequestPermissionRationale
+android/widget/TextView#getVisibility
+# ui-size (builder 22, U21): the Settings frame fits itself from its own measured sizes. The header measures its parts (View#measure through TextView, getMeasuredWidth, getLayoutParams) and gives the title up when they are wider than the window; the menu's row pitch follows the body's laid-out height (getHeight, setLayoutParams); a layout listener on the header and the body runs both again on a resize; the tabs hang from the row's top (LinearLayout$LayoutParams#gravity). Layout and measurement only, nothing is written or opened.
+android/view/View$OnLayoutChangeListener
+android/widget/LinearLayout#addOnLayoutChangeListener
+android/widget/LinearLayout#getHeight
+android/widget/TextView#measure
+android/widget/TextView#getMeasuredWidth
+android/widget/TextView#getLayoutParams
+android/view/View#getLayoutParams
+android/view/View#setLayoutParams
+android/widget/LinearLayout$LayoutParams#gravity
+# ui-size U22 (builder 22a): the open tab fades from the accent to the page colour with a two-colour GradientDrawable (TOP_BOTTOM); drawing only.
+android/graphics/drawable/GradientDrawable$Orientation
+# U24b (builder 26): the value line's "Default N" under the value, in small muted type
+android/text/SpannableString
+android/text/style/ForegroundColorSpan
+android/text/style/RelativeSizeSpan
+android/widget/TextView#setLines
+# Sprint overlay (builder 21, designer-02 section 4): moveTaskToBack, the one way Arm sends our task to the back so the map or the last app is in front of the car's blocker
+android/app/Activity#moveTaskToBack
+# owner-list 7 Dec, item c: the one line under the Settings tabs reads where each tab is (TabLine); layout reads only.
+android/view/View#getLeft
+android/view/View#getRight
+# charge-tracker E4: the charging page and its notification. The notification's Open (setContentIntent, PendingIntent#getActivity, immutable); the page reads
+# when the open trace was last written (File#lastModified), the device's boot count for the status record's boot (Settings$Global#getInt, Context#getContentResolver), formats
+# a time as day, month and clock (Calendar, TimeZone), and keeps the typed boxes it is in (EditText#hasFocus). Reads and drawing only.
+android/app/Notification$Builder#setContentIntent
+android/app/PendingIntent#getActivity
+java/io/File#lastModified
+android/provider/Settings$Global#getInt
+android/content/Context#getContentResolver
+android/content/ContentResolver#SCHEME_CONTENT
+java/util/Calendar
+java/util/TimeZone
+android/widget/EditText#hasFocus
+# speed-cameras S126c item 5: optional Android text-to-speech spoken alert ("Speed camera, 300 metres"), default off, no permission required.
+android/speech/tts/TextToSpeech
+android/speech/tts/TextToSpeech#<init>
+android/speech/tts/TextToSpeech$OnInitListener
+android/speech/tts/TextToSpeech#setAudioAttributes
+android/speech/tts/TextToSpeech#speak
+android/speech/tts/TextToSpeech#stop
+android/speech/tts/TextToSpeech#shutdown
+# home-cards HC10: the Charging card's tap area is described to accessibility ("Open Charging"). A description only; nothing is read or written.
+android/widget/LinearLayout#setContentDescription
+# home-cards HC18: the chosen Sprint quick choice is marked selected for accessibility. A state flag on the button; nothing is read or written.
+android/widget/TextView#setSelected
+# charging-page 02 (builder-02, CP8, O2): the archive of a charge's trace. A lossless gzip written to a temporary name in the charging folder, renamed, read back and compared
+# before the plain file goes; file sizes without reading the file (File#length); the provider text is cut by characters (Character), never inside one.
+java/util/zip/GZIPOutputStream#<init>
+java/util/zip/GZIPOutputStream#write
+java/util/zip/GZIPOutputStream#finish
+java/util/zip/GZIPOutputStream#close
+java/util/zip/GZIPInputStream#<init>
+java/io/ByteArrayInputStream
+java/io/OutputStream
+java/io/File#length
+java/lang/Character#charCount
+java/lang/Character#isWhitespace
+java/lang/Character#isISOControl
+java/lang/Character#isSpaceChar
+java/lang/Character#getType
+# charging-page 10: the This charge page checks Android's "remove animations" through Anim (ValueAnimator#areAnimatorsEnabled) and changes values at once when it is on
+android/animation/ValueAnimator#areAnimatorsEnabled
+android/animation/ValueAnimator
+android/widget/LinearLayout$LayoutParams#bottomMargin

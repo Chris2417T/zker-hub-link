@@ -1,0 +1,98 @@
+name: Bug report
+description: Something in the app is wrong or crashes
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never report while driving.** Remove VIN, plate, location, account ids, phone numbers and raw captures before posting.
+        Security problems go through private vulnerability reporting (see SECURITY.md), not a public issue.
+  - type: input
+    id: version
+    attributes:
+      label: App version and build
+      description: As shown on App > About.
+      placeholder: "0.20.78 (build 207800)"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where did it happen?
+      options:
+        - Speed limit
+        - Cameras
+        - HUD
+        - Power bar
+        - Turn signals
+        - Blind spot
+        - Gear tones
+        - Sprint
+        - Charging
+        - Display/Layout
+        - Car readings
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: car
+    attributes:
+      label: Car and head-unit software version
+      placeholder: "Zeekr 7X, software ..."
+    validations:
+      required: true
+  - type: input
+    id: market
+    attributes:
+      label: Market / country
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. ...\n2. ...\n3. ..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+    validations:
+      required: true
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: How often
+      options:
+        - Always
+        - Often
+        - Sometimes
+        - Once
+    validations:
+      required: true
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Drag images here. Hide anything personal first.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs (optional)
+      description: An excerpt from `adb logcat`. Read it and remove anything personal (location, account ids, phone numbers) before pasting.
+      render: text
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: I removed VIN, plate, location, account ids, phone numbers and raw captures from this report.
+          required: true

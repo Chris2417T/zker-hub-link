@@ -1,0 +1,460 @@
+<title>Scanner Test Bench</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a car-screen-dark workbench. The QR stage is the hero on the right (first on a phone); the checklist of
+   spec checks runs down the left. The QR always sits on pure white, as on the car screen. Single dark look by choice. */
+:root {
+  --bg: #0e1115;          /* head-unit black, blue-biased */
+  --panel: #161b21;
+  --raise: #1e252d;
+  --line: #2b333d;
+  --fg: #e9edf2;
+  --muted: #95a1b1;
+  --accent: #8fb0ff;      /* the probe's own status blue */
+  --pass: #6fd6a6;
+  --fail: #ff8a80;
+  --caution: #ffd666;     /* the probe's safety yellow */
+  --paper: #ffffff;       /* QR ground: never themed */
+  --ink: #000000;
+  --font-ui: "Barlow", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --r: 10px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; } /* also when the file is opened on its own, without the published page's reset */
+html, body { height: 100%; }
+body {
+  background: var(--bg); color: var(--fg); font: 16px/1.45 var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+}
+button, input, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+code, .mono { font-family: var(--font-mono); font-size: 0.86em; }
+
+.app { display: grid; grid-template-rows: auto 1fr; min-height: 100%; }
+header {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px;
+  padding-block: 14px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  border-bottom: 1px solid var(--line); background: var(--panel);
+}
+.brand { display: flex; flex-direction: column; min-width: 0; margin-right: auto; }
+.brand h1 { margin: 0; font-size: 1.35rem; font-weight: 700; letter-spacing: 0.01em; text-wrap: balance; }
+.brand p { margin: 0; color: var(--muted); font-size: 0.9rem; }
+.tally { color: var(--muted); font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+.tally b { color: var(--fg); font-weight: 600; }
+
+.work {
+  display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); min-height: 0;
+}
+.list {
+  border-right: 1px solid var(--line); overflow-y: auto; padding-block: 10px;
+  padding-left: max(10px, env(safe-area-inset-left, 0px)); padding-right: 10px;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.group { margin: 12px 8px 4px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); }
+.item {
+  display: grid; grid-template-columns: 3.2em minmax(0, 1fr) auto; align-items: center; gap: 8px;
+  width: 100%; text-align: left; background: none; border: 0; border-radius: 8px; padding: 9px 8px; cursor: pointer;
+}
+.item:hover { background: var(--raise); }
+.item[aria-current="true"] { background: var(--raise); box-shadow: inset 3px 0 0 var(--accent); }
+.item .num { font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); }
+.item .name { min-width: 0; }
+.chip {
+  font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+  padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap;
+}
+.chip.pass { color: var(--pass); border-color: color-mix(in srgb, var(--pass) 45%, transparent); }
+.chip.fail { color: var(--fail); border-color: color-mix(in srgb, var(--fail) 45%, transparent); }
+
+.stage {
+  min-width: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 18px;
+  padding-block: 18px 40px; padding-left: max(16px, 2vw); padding-right: max(16px, env(safe-area-inset-right, 0px), 2vw);
+}
+.head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+.head h2 { margin: 0; font-size: 1.6rem; font-weight: 700; text-wrap: balance; }
+.spec { font-family: var(--font-mono); font-size: 0.82rem; color: var(--accent); }
+.do { margin: 0; max-width: 70ch; font-size: 1.05rem; }
+
+.screen { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.qr {
+  width: min(100%, var(--qr, 60vh)); max-width: 100%; aspect-ratio: 1; background: var(--paper);
+  display: grid; place-items: center; border-radius: 4px;
+}
+.qr img { width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+.qr.blank { color: #555; font-size: 0.95rem; }
+.status {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; color: var(--muted);
+  font-family: var(--font-mono); font-size: 0.85rem; font-variant-numeric: tabular-nums;
+}
+.status .live { color: var(--fg); }
+.noqr {
+  border: 1px dashed var(--line); border-radius: var(--r); padding: 18px; color: var(--muted); max-width: 70ch;
+}
+
+.controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 10px; }
+.btn {
+  border: 1px solid var(--line); background: var(--raise); border-radius: 8px; padding: 8px 14px; cursor: pointer;
+  font-weight: 500; min-height: 40px;
+}
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--accent); color: #0b1020; border-color: var(--accent); font-weight: 600; }
+.btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; background: var(--raise); padding: 8px 12px; cursor: pointer; min-height: 38px; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 22%, var(--raise)); color: var(--fg); }
+.size { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.9rem; }
+.size input { width: 120px; accent-color: var(--accent); }
+.keys { color: var(--muted); font-size: 0.82rem; text-align: center; }
+kbd { font-family: var(--font-mono); font-size: 0.78rem; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; }
+
+.cols { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { margin: 0; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); }
+.expect { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 6px; }
+.expect li { min-width: 0; overflow-wrap: anywhere; }
+.facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; margin: 0; font-size: 0.9rem; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; font-family: var(--font-mono); font-size: 0.84rem; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.verdict { display: flex; flex-wrap: wrap; gap: 8px; }
+.verdict .btn[data-v="pass"][aria-pressed="true"] { background: color-mix(in srgb, var(--pass) 20%, var(--raise)); border-color: var(--pass); color: var(--pass); }
+.verdict .btn[data-v="fail"][aria-pressed="true"] { background: color-mix(in srgb, var(--fail) 20%, var(--raise)); border-color: var(--fail); color: var(--fail); }
+.timeRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-variant-numeric: tabular-nums; }
+.timeRow output { font-family: var(--font-mono); }
+label.field { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 0.9rem; }
+textarea {
+  background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-height: 76px; resize: vertical; width: 100%;
+}
+.note { color: var(--muted); font-size: 0.88rem; margin: 0; }
+.caution { color: var(--caution); }
+
+.sheet[hidden] { display: none !important; }
+.sheet { position: fixed; inset: 0; background: color-mix(in srgb, var(--bg) 70%, transparent); display: grid; place-items: center; padding: 16px; z-index: 5; }
+.sheet .card { width: min(720px, 100%); }
+.sheet textarea { min-height: 260px; font-family: var(--font-mono); font-size: 0.82rem; }
+
+@media (max-width: 860px) {
+  .work { grid-template-columns: minmax(0, 1fr); }
+  .list { order: 2; border-right: 0; border-top: 1px solid var(--line); padding-left: max(10px, env(safe-area-inset-left, 0px)); }
+  .stage { order: 1; overflow: visible; }
+  .cols { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="app">
+  <header>
+    <div class="brand">
+      <h1>Scanner test bench</h1>
+      <p>Zker Hub · Reading Lab · Scan car probe. Show this screen full size, scan it with the phone.</p>
+    </div>
+    <div class="tally" id="tally"></div>
+    <button class="btn" id="copyResults" type="button">Copy results</button>
+  </header>
+
+  <div class="work">
+    <nav class="list" id="list" aria-label="Checks"></nav>
+
+    <main class="stage" id="stage">
+      <div class="head"><h2 id="title"></h2><span class="spec" id="spec"></span></div>
+      <p class="do" id="do"></p>
+
+      <section class="screen" id="screen" aria-label="Car screen">
+        <div class="qr" id="qr"><img id="qrImg" alt="QR frame"></div>
+        <div class="status" id="status"></div>
+        <div class="controls">
+          <button class="btn primary" id="play" type="button">Pause</button>
+          <button class="btn" id="restart" type="button">Restart</button>
+          <div class="seg" role="group" aria-label="Frame rate">
+            <button type="button" id="fps5" aria-pressed="true">5 fps</button>
+            <button type="button" id="fps2" aria-pressed="false">2 fps (Slower)</button>
+          </div>
+          <button class="btn" id="drop" type="button" aria-pressed="false">Drop every 3rd frame</button>
+          <label class="size" for="size">QR size <input id="size" type="range" min="30" max="100" value="75"></label>
+        </div>
+        <p class="keys"><kbd>Space</kbd> pause · <kbd>R</kbd> restart · <kbd>←</kbd> <kbd>→</kbd> previous / next check</p>
+      </section>
+      <div class="noqr" id="noqr" hidden></div>
+
+      <div class="cols">
+        <section class="card" aria-labelledby="expectH">
+          <h3 id="expectH">Pass when</h3>
+          <ul class="expect" id="expect"></ul>
+          <dl class="facts" id="facts"></dl>
+        </section>
+        <section class="card" aria-labelledby="recordH">
+          <h3 id="recordH">Your result</h3>
+          <div class="verdict">
+            <button class="btn" type="button" data-v="pass" aria-pressed="false">Pass</button>
+            <button class="btn" type="button" data-v="fail" aria-pressed="false">Fail</button>
+            <button class="btn" type="button" data-v="" aria-pressed="false">Not run</button>
+          </div>
+          <div class="timeRow">
+            <button class="btn" id="stamp" type="button">Phone finished now</button>
+            <span>Time: <output id="time">–</output></span>
+          </div>
+          <p class="note">"Phone finished now" records the time since the first frame. Tap it the moment the phone shows its result.</p>
+          <label class="field" for="notes">Notes
+            <textarea id="notes" placeholder="What the phone showed, the phone model, anything odd"></textarea>
+          </label>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="sheetH">
+    <h3 id="sheetH">Copy this text</h3>
+    <p class="note" id="sheetNote">Copying was blocked here, so the text is selected below. Copy it with Ctrl+C.</p>
+    <textarea id="sheetText" readonly></textarea>
+    <div><button class="btn" id="sheetClose" type="button">Close</button></div>
+  </div>
+</div>
+
+<script>
+const DATA = /*BENCH_DATA*/null;
+
+// Each check: the spec number, what to do, what the phone should show, and what to loop on the screen.
+// play: segments in order; a segment with `count` shows that many frames, the last one loops.
+const S = DATA.sets;
+const fx = (k) => S[k].facts;
+const CHECKS = [
+  { group: 'Receive a capture' },
+  { id: '26', title: 'Summary at 5 fps', play: [{ set: 'summary' }],
+    do: 'Open Scan car probe on the phone and fill most of the camera view with the code.',
+    expect: () => ['Done within 10 s of the first frame.', `CRC ${fx('summary').crc}, profile summary, ${fx('summary').textBytes} bytes.`,
+      'The summary shows "Gear P–R–P → Yes" and "composite camera 2 (1280x5140)".'], facts: 'summary' },
+  { id: '27', title: 'Full at 5 fps', play: [{ set: 'full' }],
+    do: 'Scan the full capture. Note how long it takes.',
+    expect: () => ['Done within 60 s.', `CRC ${fx('full').crc}, profile full.`, 'Record the time.'], facts: 'full' },
+  { id: '28', title: 'Full at 2 fps (Slower)', play: [{ set: 'full' }], fps: 2,
+    do: 'The same full capture at the car\'s "Slower" speed.',
+    expect: () => ['Done.', `CRC ${fx('full').crc}.`, 'Record the time.'], facts: 'full' },
+  { id: '29', title: 'Full with every 3rd frame dropped', play: [{ set: 'full' }], drop: true,
+    do: 'Every third frame is skipped, as if the phone missed it. Different frames are skipped on each loop, so the next loops fill the gaps (expect about 2 loops).',
+    expect: () => ['Still done.', `CRC ${fx('full').crc}.`], facts: 'full' },
+  { id: '30', title: 'Switch from Summary to Full', play: [{ set: 'summary', count: 2 }, { set: 'full' }],
+    do: 'Start scanning before you press Restart. Two summary frames show, then the full capture takes over.',
+    expect: () => ['"New transfer started" appears, and the grid resets.', `Done with the full CRC ${fx('full').crc}.`, 'No summary file is saved.'], facts: 'full' },
+  { id: 'Size', title: 'Full capture at a real catalogue\'s size', play: [{ set: 'large' }],
+    do: 'A real head unit may report about 9,000 constants. This is that size, so it shows how long the car run will take.',
+    expect: () => [`Done. ${fx('large').lines} lines, CRC ${fx('large').crc}.`, 'Record the time at 5 fps. If it struggles, try 2 fps and record that too.'], facts: 'large' },
+
+  { group: 'Damaged or wrong transfers' },
+  { id: '11', title: 'Damaged transfer', play: [{ set: 'tampered', count: 30 }, { set: 'summary' }],
+    do: 'Frame 2 has one character changed. It loops 3 times (6 s), then the good summary plays.',
+    expect: () => ['"Transfer damaged, scanning again" with the reason, and no dialog.', 'Nothing is saved for the damaged transfer.',
+      `Then the summary completes: CRC ${fx('summary').crc}.`], facts: 'tampered' },
+  { id: '34', title: 'Unrelated QR codes', play: [{ set: 'unrelated' }], fps: 1,
+    do: 'A web address, plain text and a code that looks almost like a frame (ZKP2), one per second.',
+    expect: () => ['Nothing happens: no progress, no message, nothing saved.'], facts: 'unrelated' },
+  { id: '39', title: 'Steps as the car records them', play: [{ set: 'watched' }],
+    do: 'Each step starts with a first value for every watched signal: 21, and 600 in the AC step. Use Copy summary to see all of it.',
+    expect: () => ['"Gear P–R–P → Yes", then "21 values watched", then "ecarx:sensorEvent:0x00200200 2097712 → 2097728 (+4 s)".',
+      '"Sentry mode → stopped after its time limit", "21 values watched", "no change seen".',
+      '"AC charging current limit → 32-16-8-32", "600 values watched", and the changes 32 → 16, 16 → 8, 8 → 32.',
+      'No "first reading" lines anywhere.'], facts: 'watched' },
+
+  { group: 'Phone behaviour' },
+  { id: '31', title: 'Share file matches', play: [{ set: 'summary' }],
+    do: 'Scan the summary, tap Share file and send it to a computer. Run sha256sum on it.',
+    expect: () => [`SHA-256 ${fx('summary').sha256}`], facts: 'summary' },
+  { id: '32', title: 'Camera permission off, then on', play: [{ set: 'summary' }],
+    do: 'Deny the camera permission when asked. Then allow it in the phone\'s settings and come back.',
+    expect: () => ['"Camera permission is off" with Open settings, and no crash.', 'After allowing, scanning works and the summary completes.'], facts: 'summary' },
+  { id: '33', title: 'Leave the app mid-scan', play: [{ set: 'full' }],
+    do: 'Start scanning the full capture, switch to another app for a few seconds, then come back.',
+    expect: () => ['The camera indicator turns off while away.', 'On return, scanning restarts cleanly and completes.'], facts: 'full' },
+  { id: '35', title: 'Paste frames (web preview)', paste: 'full',
+    do: 'Copy the full capture\'s frames, open Zker Hub\'s web preview, Reading Lab → Scan car probe, and paste them.',
+    expect: () => [`The same done screen as #27: CRC ${fx('full').crc}.`], facts: 'full' },
+  { id: '36', title: 'Captures list', none: true,
+    do: 'No code to scan. On the phone, leave Scan car probe and open the Reading Lab captures list.',
+    expect: () => ['Each completed capture appears once, marked Car.', 'Share file, Copy summary and Delete work on them.',
+      'Nothing from #11 is in the list.'] },
+
+  { group: 'Optional: refuse rules (not built yet)' },
+  { id: '40a', optional: true, title: 'Not a car capture: plain text', play: [{ set: 'notProbeText', count: 50 }, { set: 'summary' }],
+    do: 'Only once the optional refuse rules are built. Today\'s scanner saves this transfer as it is, so skip it for now. A valid transfer whose text is just "hello"; after 10 s the good summary plays.',
+    expect: () => ['"Not a car probe transfer", shown once and not flashing.', 'Nothing is saved, and the captures list is unchanged.',
+      `Then the summary completes: CRC ${fx('summary').crc}.`], facts: 'notProbeText' },
+  { id: '40b', optional: true, title: 'Not a car capture: phone Reading Lab file', play: [{ set: 'notProbePhone', count: 50 }, { set: 'summary' }],
+    do: 'Only once the optional refuse rules are built; skip it for now. A valid transfer of a phone Reading Lab capture (protocol climate-basics); after 10 s the good summary plays.',
+    expect: () => ['"Not a car probe transfer", shown once and not flashing.', 'Nothing is saved.',
+      `Then the summary completes: CRC ${fx('summary').crc}.`], facts: 'notProbePhone' },
+  { id: '41', optional: true, title: 'Capture with 2 broken lines', play: [{ set: 'broken' }],
+    do: 'Only once the optional refuse rules are built; today\'s scanner saves the file with the broken lines. The summary capture with one line cut short and one replaced by plain text.',
+    expect: () => ['Done, with "2 values removed".', `CRC ${fx('broken').crc} (the transfer itself is fine).`,
+      `The saved file has ${fx('broken').lines - 2} lines instead of ${fx('broken').lines}.`], facts: 'broken' },
+];
+const RUNS = CHECKS.filter((c) => c.id);
+
+/* ---------------- stored results (this browser only) */
+const KEY = 'zker-scanner-bench-v1';
+let results = {};
+try { results = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { results = {}; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(results)); } catch { /* private window: kept for this visit */ } };
+const res = (id) => (results[id] ||= { v: '', time: null, notes: '' });
+
+/* ---------------- elements */
+const $ = (id) => document.getElementById(id);
+const els = { list: $('list'), title: $('title'), spec: $('spec'), do: $('do'), screen: $('screen'), noqr: $('noqr'), qr: $('qr'),
+  img: $('qrImg'), status: $('status'), play: $('play'), fps5: $('fps5'), fps2: $('fps2'), drop: $('drop'), size: $('size'),
+  expect: $('expect'), facts: $('facts'), time: $('time'), notes: $('notes'), tally: $('tally') };
+
+/* ---------------- player */
+let current = RUNS[0];
+let fps = 5, drop = false, playing = true;
+let seg = 0, inSeg = 0, frame = 0, ticks = 0, loops = 0, startedAt = 0, timer = null;
+
+function frames() { return S[current.play[seg].set]; }
+function restart() {
+  seg = 0; inSeg = 0; frame = 0; ticks = 0; loops = 0; startedAt = performance.now();
+  show(); schedule();
+}
+function show() {
+  const set = frames();
+  els.img.src = set.images[frame];
+  els.img.alt = `QR frame ${frame + 1} of ${set.frames}`;
+  status();
+}
+function step() {
+  ticks++;
+  const segment = current.play[seg];
+  inSeg++;
+  if (segment.count && inSeg >= segment.count && seg < current.play.length - 1) { seg++; inSeg = 0; frame = 0; }
+  else { frame = (frame + 1) % frames().frames; if (frame === 0) loops++; }
+  // The car showed it, the phone never saw it. Which frames are missed shifts each loop,
+  // so a frame count divisible by 3 (full has 48) doesn't lose the same frames forever.
+  if (drop && (frame + loops) % 3 === 2) { status(); return; }
+  show();
+}
+function schedule() {
+  clearTimeout(timer);
+  if (!playing || !current.play) return;
+  timer = setTimeout(() => { step(); schedule(); }, 1000 / fps);
+}
+function elapsed() { return (performance.now() - startedAt) / 1000; }
+function clock(s) { const m = Math.floor(s / 60); return `${m}:${(s - m * 60).toFixed(1).padStart(4, '0')}`; }
+function status() {
+  if (!current.play) return;
+  const set = frames();
+  const loop = current.play.length > 1 ? ` · part ${seg + 1} of ${current.play.length}: ${current.play[seg].set}` : '';
+  els.status.innerHTML = `<span class="live">frame ${frame + 1} of ${set.frames}</span><span>${fps} fps${drop ? ' · dropping every 3rd' : ''}${loop}</span>`
+    + `<span>QR version ${set.qrVersion}</span><span id="clock">${clock(elapsed())} since restart</span>`;
+}
+setInterval(() => { const c = document.getElementById('clock'); if (c && playing && current.play) c.textContent = `${clock(elapsed())} since restart`; }, 100);
+
+function setFps(v) { fps = v; els.fps5.setAttribute('aria-pressed', v === 5); els.fps2.setAttribute('aria-pressed', v === 2); status(); schedule(); }
+function setDrop(v) { drop = v; els.drop.setAttribute('aria-pressed', v); status(); }
+function setPlaying(v) { playing = v; els.play.textContent = v ? 'Pause' : 'Play'; if (v) schedule(); else clearTimeout(timer); }
+
+/* ---------------- screen wake lock (best effort) */
+let wake = null;
+async function keepAwake() { try { if ('wakeLock' in navigator && !wake) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } } catch { wake = null; } }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
+
+/* ---------------- checks */
+function chip(r) {
+  if (r && r.v === 'pass') return '<span class="chip pass">Pass</span>';
+  if (r && r.v === 'fail') return '<span class="chip fail">Fail</span>';
+  return '<span class="chip">Not run</span>';
+}
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function renderList() {
+  els.list.innerHTML = CHECKS.map((c) => c.group ? `<div class="group">${esc(c.group)}</div>`
+    : `<button class="item" type="button" data-id="${c.id}" aria-current="${c === current}"><span class="num">#${esc(c.id)}</span><span class="name">${esc(c.title)}</span>${chip(results[c.id])}</button>`).join('');
+  const required = RUNS.filter((c) => !c.optional);
+  const done = required.filter((c) => results[c.id] && results[c.id].v).length;
+  const fails = RUNS.filter((c) => results[c.id] && results[c.id].v === 'fail').length;
+  els.tally.innerHTML = `<b>${done}</b> of ${required.length} checked${fails ? ` · <span style="color:var(--fail)">${fails} failed</span>` : ''}`;
+}
+function factRows(c) {
+  if (!c.facts) return '';
+  const set = S[c.facts], f = set.facts, rows = [['Loops', set.title], ['Frames', `${set.frames} (QR version ${set.qrVersion})`]];
+  if (f.transferId) rows.push(['Transfer', f.transferId]);
+  if (f.crc) rows.push(['CRC', f.crc]);
+  if (f.textBytes) rows.push(['Size', `${f.textBytes.toLocaleString()} bytes, ${f.lines} lines`]);
+  if (f.sha256) rows.push(['SHA-256', f.sha256]);
+  if (f.result) rows.push(['Phone should', f.result]);
+  return rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
+}
+function select(c) {
+  current = c;
+  els.title.textContent = c.title;
+  els.spec.textContent = (/^\d/.test(c.id) ? `Spec #${c.id.replace(/[a-z]$/, '')}` : 'Extra check') + (c.optional ? ' · optional' : '');
+  els.do.textContent = c.do;
+  els.expect.innerHTML = c.expect().map((e) => `<li>${esc(e)}</li>`).join('');
+  els.facts.innerHTML = factRows(c);
+  const hasQr = !!c.play;
+  els.screen.hidden = !hasQr;
+  els.noqr.hidden = hasQr;
+  if (!hasQr) {
+    els.noqr.innerHTML = c.paste
+      ? `No code to scan here. <button class="btn" id="copyFrames" type="button">Copy ${S[c.paste].frames} frames</button> <span class="note">Paste them into the web preview, one frame per line.</span>`
+      : '<strong>Nothing to scan for this check.</strong> No QR code is shown on purpose: this check happens on the phone only. Do it there and record the result here.';
+    const b = document.getElementById('copyFrames');
+    if (b) b.addEventListener('click', () => copy(S[c.paste].text.join('\n') + '\n', 'Frames copied'));
+  }
+  setFps(c.fps || 5); setDrop(!!c.drop);
+  const r = results[c.id];
+  const verdict = r && r.v ? r.v : '';
+  document.querySelectorAll('.verdict .btn').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === verdict));
+  els.time.textContent = r && r.time != null ? `${r.time.toFixed(1)} s` : '–';
+  els.notes.value = r ? r.notes : '';
+  renderList();
+  if (hasQr) { setPlaying(true); restart(); } else clearTimeout(timer);
+}
+
+/* ---------------- copy */
+async function copy(text, done) {
+  try { await navigator.clipboard.writeText(text); flash(done); }
+  catch { $('sheetText').value = text; $('sheet').hidden = false; $('sheetText').focus(); $('sheetText').select(); }
+}
+function flash(text) { const b = $('copyResults'); const was = b.textContent; if (text === 'Results copied') { b.textContent = text; setTimeout(() => { b.textContent = was; }, 1600); } else { const f = document.getElementById('copyFrames'); if (f) { const w = f.textContent; f.textContent = text; setTimeout(() => { f.textContent = w; }, 1600); } } }
+function resultsText() {
+  const when = new Date().toISOString().slice(0, 16).replace('T', ' ');
+  const rows = RUNS.map((c) => { const r = results[c.id] || {}; return `| ${c.id} | ${c.title}${c.optional ? ' (optional)' : ''} | ${r.v ? r.v[0].toUpperCase() + r.v.slice(1) : 'Not run'} | ${r.time != null && r.time !== undefined ? r.time.toFixed(1) + ' s' : ''} | ${(r.notes || '').replace(/\s*\n\s*/g, ' / ').replace(/\|/g, '/')} |`; });
+  return `Scanner test bench results, ${when} UTC\nTest data: ${DATA.encoder}; made with probe ${DATA.probeVersion}\n\n| # | Check | Result | Time | Notes |\n|---|---|---|---|---|\n${rows.join('\n')}\n`;
+}
+
+/* ---------------- events */
+els.list.addEventListener('click', (e) => { const b = e.target.closest('.item'); if (b) { select(RUNS.find((c) => c.id === b.dataset.id)); keepAwake(); } });
+els.play.addEventListener('click', () => { setPlaying(!playing); keepAwake(); });
+$('restart').addEventListener('click', () => { setPlaying(true); restart(); keepAwake(); });
+els.fps5.addEventListener('click', () => setFps(5));
+els.fps2.addEventListener('click', () => setFps(2));
+els.drop.addEventListener('click', () => setDrop(!drop));
+els.size.addEventListener('input', () => { document.documentElement.style.setProperty('--qr', `${els.size.value * 0.8}vh`); });
+document.querySelectorAll('.verdict .btn').forEach((b) => b.addEventListener('click', () => {
+  res(current.id).v = b.dataset.v; save();
+  document.querySelectorAll('.verdict .btn').forEach((x) => x.setAttribute('aria-pressed', x === b));
+  renderList();
+}));
+$('stamp').addEventListener('click', () => {
+  if (!current.play) return;
+  res(current.id).time = elapsed(); save(); els.time.textContent = `${results[current.id].time.toFixed(1)} s`;
+});
+els.notes.addEventListener('input', () => { res(current.id).notes = els.notes.value; save(); });
+$('copyResults').addEventListener('click', () => copy(resultsText(), 'Results copied'));
+$('sheetClose').addEventListener('click', () => { $('sheet').hidden = true; });
+document.addEventListener('keydown', (e) => {
+  if (e.target.closest('textarea, input')) return;
+  const i = RUNS.indexOf(current);
+  if (e.key === ' ') { e.preventDefault(); if (current.play) setPlaying(!playing); }
+  else if (e.key === 'r' || e.key === 'R') { if (current.play) { setPlaying(true); restart(); } }
+  else if (e.key === 'ArrowRight' && i < RUNS.length - 1) select(RUNS[i + 1]);
+  else if (e.key === 'ArrowLeft' && i > 0) select(RUNS[i - 1]);
+  else if (e.key === 'Escape') $('sheet').hidden = true;
+});
+
+const fromHash = RUNS.find((c) => location.hash === `#c${c.id}`);
+select(fromHash || RUNS[0]);
+keepAwake();
+</script>

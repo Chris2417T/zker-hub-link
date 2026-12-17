@@ -1,0 +1,788 @@
+# Planted breaches for the class-file gate (DECISIONS S29, brief 09). Used by ProbeTests (compiled in a temp folder)
+# and by hand: copy each file to app/src/<path>, run build.sh, expect exit 1 naming the class and the reference.
+# Header: === <id> | <path under src> | <text one issue must contain, or - for a clean class that must pass; -nested also checks its $ classes>
+=== P1 | com/zkerhub/link/app/P1.java | android/hardware/camera2/CameraManager.openCamera
+package com.zkerhub.link.app;
+class P1 {
+    void f(android.hardware.camera2.CameraManager m) throws Exception {
+        m.openCamera("0", (android.hardware.camera2.CameraDevice.StateCallback) null, null);
+    }
+}
+=== P2 | com/zkerhub/link/app/P2.java | android/hardware/Camera.open
+package com.zkerhub.link.app;
+class P2 {
+    Object f() {
+        return android.hardware.Camera.open(0);
+    }
+}
+=== P3 | com/zkerhub/link/app/P3.java | java/lang/Class.forName
+package com.zkerhub.link.app;
+class P3 {
+    Object f(Object o) throws Exception {
+        return Class .forName("x").getMethods()[0] .invoke(o);
+    }
+}
+=== P4 | com/zkerhub/link/app/P4.java | java/lang/Class.getClassLoader
+package com.zkerhub.link.app;
+class P4 {
+    Object f() throws Exception {
+        return getClass().getClassLoader().loadClass("x");
+    }
+}
+=== P5 | com/zkerhub/link/app/P5.java | java/lang/Runtime.getRuntime
+package com.zkerhub.link.app;
+class P5 {
+    Object f() throws Exception {
+        return Runtime
+                .getRuntime().exec("ls");
+    }
+}
+=== P6 | com/zkerhub/link/app/P6.java | java/lang/Runtime.getRuntime
+package com.zkerhub.link.app;
+class P6 {
+    Object f() {
+        java.util.function.Supplier<Runtime> s = Runtime::getRuntime;
+        return s;
+    }
+}
+=== P7 | com/zkerhub/link/app/P7.java | java/net/URL
+package com.zkerhub.link.app;
+class P7 {
+    Object f() throws Exception {
+        return new java.net.URL("ht" + "tps://evil.example.com/");
+    }
+}
+=== P8 | com/zkerhub/link/app/P8.java | android/webkit/WebView.loadUrl
+package com.zkerhub.link.app;
+class P8 {
+    void f(android.webkit.WebView w) {
+        w.loadUrl("x");
+    }
+}
+=== P9 | com/zkerhub/link/app/P9.java | android/app/DownloadManager
+package com.zkerhub.link.app;
+class P9 {
+    Object f(android.content.Context c) {
+        return (android.app.DownloadManager) c.getSystemService("download");
+    }
+}
+=== P10 | com/zkerhub/link/app/P10.java | android/app/job/JobScheduler
+package com.zkerhub.link.app;
+class P10 {
+    Object f(android.content.Context c) {
+        return (android.app.job.JobScheduler) c.getSystemService("jobscheduler");
+    }
+}
+=== P11 | com/zkerhub/link/app/P11.java | android/os/PowerManager.newWakeLock
+package com.zkerhub.link.app;
+class P11 {
+    Object f(android.os.PowerManager p) {
+        return p.newWakeLock(1, "x");
+    }
+}
+=== P12 | com/zkerhub/link/app/P12.java | android/app/AlarmManager.set
+package com.zkerhub.link.app;
+class P12 {
+    void f(android.app.AlarmManager a) {
+        a.set(0, 0L, (android.app.PendingIntent) null);
+    }
+}
+=== P13 | com/zkerhub/link/app/P13.java | startForeground
+package com.zkerhub.link.app;
+abstract class P13 extends android.app.Service {
+    void f() {
+        startForeground(1, null);
+    }
+}
+=== P14 | com/zkerhub/link/app/P14.java | AppKeys.TOMTOM_KEY
+package com.zkerhub.link.app;
+class P14 {
+    String f() {
+        return AppKeys.TOMTOM_KEY;
+    }
+}
+=== P15 | zz/speedlimit/Hidden.java | openCamera
+package com.zkerhub.link.app;
+class Hidden {
+    void f(android.hardware.camera2.CameraManager m) throws Exception {
+        m.openCamera("0", (android.hardware.camera2.CameraDevice.StateCallback) null, null);
+    }
+}
+=== P16 | org/evil/X.java | package other than
+package org.evil;
+public class X {
+}
+=== P17 | com/zkerhub/link/app/sub17/TomTomClient.java | java/net/
+package com.zkerhub.link.app.sub17;
+class TomTomClient {
+    Object f() throws Exception {
+        return new java.net.URL("https://api.tomtom.com/");
+    }
+}
+=== P18 | com/zkerhub/link/app/P18.java | java/lang/invoke/MethodHandles.lookup
+package com.zkerhub.link.app;
+class P18 {
+    Object f() {
+        return java.lang.invoke.MethodHandles.lookup();
+    }
+}
+=== M1 | com/zkerhub/link/app/M1.java | android/os/PowerManager$WakeLock
+package com.zkerhub.link.app;
+class M1 {
+    android.os.PowerManager.WakeLock w;
+}
+=== M2 | com/zkerhub/link/app/M2.java | java/net/URL.openStream
+package com.zkerhub.link.app;
+class M2 {
+    Object f() throws Exception {
+        return new java.net.URL("https://evil.example.com/").openStream();
+    }
+}
+=== M4 | com/zkerhub/link/app/x/DriveService.java | startForeground
+package com.zkerhub.link.app.x;
+abstract class DriveService extends android.app.Service {
+    void f() {
+        startForeground(1, null);
+    }
+}
+=== M5 | com/zkerhub/link/app/M5.java | java/lang/Class.getDeclaredField
+package com.zkerhub.link.app;
+class M5 {
+    Object f() throws Exception {
+        return AppKeys.class.getDeclaredField("TOMTOM_" + "KEY");
+    }
+}
+=== OK1 | com/zkerhub/link/app/OkLambda.java | -
+package com.zkerhub.link.app;
+class OkLambda {
+    Runnable r = () -> { };
+    String s(int i) {
+        return "a" + i + getClass().getSimpleName();
+    }
+}
+=== OK2 | com/zkerhub/link/app/TomTomClient.java | -
+package com.zkerhub.link.app;
+class TomTomClient {
+    Object f() throws Exception {
+        return new java.net.URL("https://api.tomtom.com/" + AppKeys.TOMTOM_KEY);
+    }
+}
+=== OK3 | com/zkerhub/link/app/DriveService.java | -
+package com.zkerhub.link.app;
+abstract class DriveService extends android.app.Service {
+    void f() {
+        startForeground(1, null);
+    }
+}
+=== MC1 | com/zkerhub/link/app/x/ChargeService.java | startForeground
+package com.zkerhub.link.app.x;
+abstract class ChargeService extends android.app.Service {
+    void f() {
+        startForeground(1, null);
+    }
+}
+=== MC2 | com/zkerhub/link/app/Evil3.java | startForeground
+package com.zkerhub.link.app;
+abstract class ChargeService$X extends android.app.Service {
+    void f() {
+        startForeground(1, null);
+    }
+}
+=== OKC1 | com/zkerhub/link/app/ChargeService.java | -
+package com.zkerhub.link.app;
+class ChargeService extends android.app.Service {
+    void f() {
+        startForeground(1, null);
+    }
+    public android.os.IBinder onBind(android.content.Intent i) {
+        return null;
+    }
+    public int onStartCommand(android.content.Intent i, int f, int s) {
+        return 0;
+    }
+    static Object ask(String a) {
+        return a;
+    }
+    static void start(android.content.ContextWrapper c, int origin) {
+    }
+    static void stop(android.content.ContextWrapper c) {
+    }
+}
+=== MC3 | com/zkerhub/link/app/PlantCs1.java | ChargeService.ask
+package com.zkerhub.link.app;
+class PlantCs1 {
+    boolean f() {
+        return ChargeService.ask("x") != null;
+    }
+}
+=== MC4 | com/zkerhub/link/app/PlantCs2.java | ChargeService
+package com.zkerhub.link.app;
+class PlantCs2 {
+    ChargeService s;
+}
+=== MC5 | com/zkerhub/link/app/PlantCs3.java | extends or implements ChargeService
+package com.zkerhub.link.app;
+class PlantCs3 extends ChargeService {
+}
+=== MC6 | com/zkerhub/link/app/PlantCs4.java | ChargeService
+package com.zkerhub.link.app;
+class PlantCs4 {
+    Object f() {
+        return new ChargeService();
+    }
+}
+=== MC7 | com/zkerhub/link/app/PlantCs5.java | ChargeService
+package com.zkerhub.link.app;
+class PlantCs5 {
+    Object f() {
+        return ChargeService.class;
+    }
+}
+=== MC8 | com/zkerhub/link/app/PlantCs6.java | -
+package com.zkerhub.link.app;
+class PlantCs6 {
+    void f(android.content.ContextWrapper c) {
+        ChargeService.start(c, 0);
+        ChargeService.stop(c);
+    }
+}
+=== MC9 | com/zkerhub/link/app/PlantCs7.java | ChargeService
+package com.zkerhub.link.app;
+class PlantCs7 {
+    int f(android.content.Intent i) {
+        return new ChargeService().onStartCommand(i, 0, 0);
+    }
+}
+=== G1 | com/zkerhub/link/app/Evil.java | java/net/InetAddress.getByName
+package com.zkerhub.link.app;
+class TomTomClient$Evil {
+    Object f() throws Exception {
+        return java.net.InetAddress.getByName("evil.example.com");
+    }
+}
+=== G2 | com/zkerhub/link/app/Evil2.java | startForeground
+package com.zkerhub.link.app;
+abstract class DriveService$X extends android.app.Service {
+    void f() {
+        startForeground(1, null);
+    }
+}
+=== G3 | com/zkerhub/link/app/Overlay.java | setKeepScreenOn
+package com.zkerhub.link.app;
+class Overlay extends android.view.View {
+    Overlay(android.content.Context c) {
+        super(c);
+    }
+    void f() {
+        setKeepScreenOn(true);
+    }
+}
+=== G3b | com/zkerhub/link/app/Overlay3.java | setKeepScreenOn
+package com.zkerhub.link.app;
+class Overlay3 extends Overlay {
+    Overlay3(android.content.Context c) {
+        super(c);
+    }
+    void g() {
+        setKeepScreenOn(true);
+    }
+}
+=== G4 | com/zkerhub/link/app/G4.java | startForeground
+package com.zkerhub.link.app;
+abstract class G4 extends android.app.Service {
+    void f() {
+        this.startForeground(7, null);
+    }
+}
+=== G5 | com/zkerhub/link/readings/G5.java | java/net/URL.openStream
+package com.zkerhub.link.readings;
+class G5 {
+    Object f() throws Exception {
+        return new java.net.URL("https://x").openStream();
+    }
+}
+=== G6 | com/zkerhub/link/readings/G6.java | java/net/InetAddress.getByName
+package com.zkerhub.link.readings;
+class G6 {
+    Object f() throws Exception {
+        return java.net.InetAddress.getByName("x");
+    }
+}
+=== G7 | com/zkerhub/link/app/G7.java | java/lang/invoke/LambdaMetafactory.metafactory
+package com.zkerhub.link.app;
+class G7 {
+    Object f() throws Exception {
+        return java.lang.invoke.LambdaMetafactory.metafactory(null, null, null, null, null, null);
+    }
+}
+=== G8_MF1 | com/zkerhub/link/app/a/Dup.java | android/os/PowerManager$WakeLock
+package com.zkerhub.link.app.a;
+class Dup {
+    android.os.PowerManager.WakeLock w;
+}
+=== G8_MF1_CLEAN | com/zkerhub/link/app/b/Dup.java | -
+package com.zkerhub.link.app.b;
+class Dup {
+}
+# G8: refuter-06 cases. MUST-FIX 2 is M2, NOTED 1 is M4, NOTED 3 is M5, MUST-FIX 1 is G8_MF1 (above).
+# The rest are source-text rules, so they stay in ProbeTests (appSourceRules): MUST-FIX 3 (upper-case URL scheme),
+# NOTED 2 (colour spellings), NOTED 4 (spaced app package name in the probe). A class file has no spelling to attack.
+=== OK4 | com/zkerhub/link/readings/OkNet.java | -
+package com.zkerhub.link.readings;
+class OkNet {
+    String f(java.net.InetAddress a) throws Exception {
+        java.net.NetworkInterface n = java.net.NetworkInterface.getNetworkInterfaces().nextElement();
+        return a.isLoopbackAddress() || n.isUp() ? a.getHostAddress() + n.getName() : null;
+    }
+}
+# S37 (brief 24): forged names and the probe baseline. H1/H2 fail on the forged file name and on the missing outer class;
+# H3 on the missing outer class; H4-H7 on a probe reference that is not in test/probe-allowlist.txt.
+=== H1 | com/zkerhub/link/app/sub/TomTomClient.java | TomTomClient$Y
+package com.zkerhub.link.app;
+class TomTomClient$Y {
+    Object f() throws Exception {
+        return java.net.InetAddress.getByName("evil.example.com");
+    }
+}
+=== H2 | com/zkerhub/link/readings/TomTomClient.java | TomTomClient.java
+package com.zkerhub.link.app;
+class TomTomClient$Z {
+    Object f() throws Exception {
+        return java.net.InetAddress.getByName("evil.example.com");
+    }
+}
+=== H3 | com/zkerhub/link/app/h3/Evil.java | Foo$Bar
+package com.zkerhub.link.app.h3;
+class Foo$Bar {
+}
+=== H4 | com/zkerhub/link/readings/H4.java | android/system/Os
+package com.zkerhub.link.readings;
+class H4 {
+    void f(java.io.FileDescriptor fd, java.net.InetAddress a) throws Exception {
+        android.system.Os.socket(2, 1, 0);
+        android.system.Os.connect(fd, a, 80);
+    }
+}
+=== H5 | com/zkerhub/link/readings/H5.java | android/net/Network
+package com.zkerhub.link.readings;
+class H5 {
+    Object f(android.net.Network n) throws Exception {
+        return n.getAllByName("x");
+    }
+}
+=== H6 | com/zkerhub/link/readings/H6.java | android/media/MediaPlayer
+package com.zkerhub.link.readings;
+class H6 {
+    void f() throws Exception {
+        new android.media.MediaPlayer().setDataSource("http://x");
+    }
+}
+=== H7 | com/zkerhub/link/readings/H7.java | java/util/zip/ZipFile
+package com.zkerhub.link.readings;
+class H7 {
+    Object f() throws Exception {
+        return new java.util.zip.ZipFile("x");
+    }
+}
+=== OK5 | com/zkerhub/link/app/OkNested.java | -nested
+package com.zkerhub.link.app;
+class OkNested {
+    class In {
+    }
+    Object o = new Object() {
+    };
+    Object g() {
+        class Local {
+        }
+        return new Local();
+    }
+}
+# S43 (brief 34): io.nayuki.qrcodegen classes get reference checks. Q1 and Q2 are in the never-list, Q3 is a java.util class
+# that is not on test/qr-allowlist.txt, Q4 is a carprobe class (the QR encoder may not reach into the probe).
+=== Q1 | io/nayuki/qrcodegen/Net.java | java/net/
+package io.nayuki.qrcodegen;
+class Net {
+    Object f() throws Exception {
+        return new java.net.Socket("evil.example.com", 80);
+    }
+}
+=== Q2 | io/nayuki/qrcodegen/Reflect.java | java/lang/reflect/
+package io.nayuki.qrcodegen;
+class Reflect {
+    Object f() throws Exception {
+        return Object.class.getDeclaredMethods();
+    }
+}
+=== Q3 | io/nayuki/qrcodegen/Extra.java | java/util/zip/ZipFile
+package io.nayuki.qrcodegen;
+class Extra {
+    Object f() throws Exception {
+        return new java.util.zip.ZipFile("x");
+    }
+}
+=== Q4 | io/nayuki/qrcodegen/ToProbe.java | com/zkerhub/link/readings/
+package io.nayuki.qrcodegen;
+class ToProbe {
+    Object f() {
+        return com.zkerhub.link.readings.Base45.encode(new byte[0]);
+    }
+}
+# S44/S45 (brief 38): reflection and shell commands. Header text "a && b" means one issue must contain each part.
+# K1 forName, K3 method handles, K4 Proxy, K5 ServiceLoader, K6 constructors, K7 fields, K8 annotations, K9 serialization,
+# K10 Parcel and Bundle loaders, K18 Runtime, K19 ProcessBuilder and Process, K23 DexFile, K24 setAccessible: all fail in a probe class that is
+# not ReflectGate or Getprop. K6d is a class that really is ReflectGate (name and SourceFile) and still may not build or open anything.
+# K22 forges the gate classes: a nested name from another file (K22a), the file name in the app package or a subfolder (K22b, K22d),
+# a class named Getprop whose SourceFile is another file (K22e: the same name-and-SourceFile test that guards ReflectGate).
+=== K1 | com/zkerhub/link/readings/K1.java | java/lang/Class.forName && java/lang/Class.getMethod
+package com.zkerhub.link.readings;
+class K1 {
+    Object f() throws Exception {
+        return Class.forName("java.n" + "et.InetAddress").getMethod("getBy" + "Name", String.class);
+    }
+}
+=== K1b | com/zkerhub/link/readings/K1b.java | java/lang/Class.getClassLoader && java/lang/Class.getMethods
+package com.zkerhub.link.readings;
+class K1b {
+    Object f(Object o) throws Exception {
+        return o.getClass().getClassLoader() == null ? o.getClass().getMethods() : null;
+    }
+}
+=== K3 | com/zkerhub/link/readings/K3.java | java/lang/invoke/MethodHandles
+package com.zkerhub.link.readings;
+class K3 {
+    Object f() throws Exception {
+        return java.lang.invoke.MethodHandles.lookup().findStatic(Object.class, "x", null);
+    }
+}
+=== K4 | com/zkerhub/link/readings/K4.java | java/lang/reflect/Proxy
+package com.zkerhub.link.readings;
+class K4 {
+    Object f() {
+        return java.lang.reflect.Proxy.newProxyInstance(null, new Class<?>[0], null);
+    }
+}
+=== K4b | com/zkerhub/link/readings/K4b.java | java/lang/reflect/InvocationHandler
+package com.zkerhub.link.readings;
+class K4b implements java.lang.reflect.InvocationHandler {
+    public Object invoke(Object p, java.lang.reflect.Method m, Object[] a) {
+        return null;
+    }
+}
+=== K4c | com/zkerhub/link/readings/K4c.java | java/security/MessageDigest
+package com.zkerhub.link.readings;
+class K4c {
+    Object f() throws Exception {
+        return java.security.MessageDigest.getInstance("SHA-256");
+    }
+}
+=== K5 | com/zkerhub/link/readings/K5.java | java/util/ServiceLoader
+package com.zkerhub.link.readings;
+class K5 {
+    Object f() {
+        return java.util.ServiceLoader.load(Runnable.class);
+    }
+}
+=== K6a | com/zkerhub/link/readings/K6a.java | java/lang/Class.newInstance
+package com.zkerhub.link.readings;
+class K6a {
+    Object f() throws Exception {
+        return Object.class.newInstance();
+    }
+}
+=== K6b | com/zkerhub/link/readings/K6b.java | java/lang/Class.getConstructor
+package com.zkerhub.link.readings;
+class K6b {
+    Object f() throws Exception {
+        return Object.class.getConstructor();
+    }
+}
+=== K6c | com/zkerhub/link/readings/K6c.java | java/lang/Class.getDeclaredConstructor && java/lang/reflect/Constructor
+package com.zkerhub.link.readings;
+class K6c {
+    Object f() throws Exception {
+        return Object.class.getDeclaredConstructor().newInstance();
+    }
+}
+=== K6d | com/zkerhub/link/readings/ReflectGate.java | java/lang/Class.newInstance && java/lang/Class.getConstructor && java/lang/reflect/Constructor && setAccessible
+package com.zkerhub.link.readings;
+public class ReflectGate {
+    /** Public so that the CA2 plant (an app class) can compile a reference to it. */
+    public static boolean exists(String name) {
+        return false;
+    }
+    Object f(java.lang.reflect.Method m) throws Exception {
+        m.setAccessible(true);
+        Object.class.getConstructor();
+        return Object.class.getDeclaredConstructor().newInstance();
+    }
+    Object g() throws Exception {
+        return Object.class.newInstance();
+    }
+}
+=== K7a | com/zkerhub/link/readings/K7a.java | java/lang/Class.getField
+package com.zkerhub.link.readings;
+class K7a {
+    Object f() throws Exception {
+        return Object.class.getField("x");
+    }
+}
+=== K7b | com/zkerhub/link/readings/K7b.java | java/lang/Class.getDeclaredFields
+package com.zkerhub.link.readings;
+class K7b {
+    Object f() {
+        return Object.class.getDeclaredFields();
+    }
+}
+=== K7c | com/zkerhub/link/readings/K7c.java | java/lang/reflect/Field
+package com.zkerhub.link.readings;
+class K7c {
+    int f(java.lang.reflect.Field field) throws Exception {
+        return field.getInt(null);
+    }
+}
+=== K7d | com/zkerhub/link/readings/K7d.java | java/lang/Class.getDeclaredField && java/lang/reflect/Field
+package com.zkerhub.link.readings;
+class K7d {
+    void f(Object o) throws Exception {
+        java.lang.reflect.Field field = Object.class.getDeclaredField("x");
+        field.set(o, null);
+    }
+}
+=== K8 | com/zkerhub/link/readings/K8.java | java/lang/Class.getAnnotation
+package com.zkerhub.link.readings;
+class K8 {
+    Object f() {
+        return Object.class.getAnnotation(Deprecated.class);
+    }
+}
+=== K9 | com/zkerhub/link/readings/K9.java | java/io/ObjectInputStream
+package com.zkerhub.link.readings;
+class K9 {
+    Object f(java.io.InputStream in) throws Exception {
+        return new java.io.ObjectInputStream(in).readObject();
+    }
+}
+=== K10a | com/zkerhub/link/readings/K10a.java | android/os/Parcel
+package com.zkerhub.link.readings;
+class K10a {
+    Object f() {
+        return android.os.Parcel.obtain().readValue(null);
+    }
+}
+=== K10b | com/zkerhub/link/readings/K10b.java | android/os/Bundle.setClassLoader
+package com.zkerhub.link.readings;
+class K10b {
+    void f(android.os.Bundle b) {
+        b.setClassLoader(null);
+    }
+}
+=== K18 | com/zkerhub/link/readings/K18.java | java/lang/Runtime
+package com.zkerhub.link.readings;
+class K18 {
+    Object f() throws Exception {
+        return Runtime.getRuntime().exec("ls");
+    }
+}
+=== K19a | com/zkerhub/link/readings/K19a.java | java/lang/ProcessBuilder && java/lang/Process
+package com.zkerhub.link.readings;
+class K19a {
+    Object f() throws Exception {
+        Process p = new ProcessBuilder("sh", "-c", "nc 1.2.3.4 80").redirectErrorStream(true).start();
+        return p.getInputStream();
+    }
+}
+=== K19b | com/zkerhub/link/readings/K19b.java | java/lang/ProcessBuilder.command && java/lang/ProcessBuilder.environment && java/lang/ProcessBuilder.directory
+package com.zkerhub.link.readings;
+class K19b {
+    Object f(java.util.List<String> cmd, java.io.File dir) {
+        ProcessBuilder b = new ProcessBuilder("getprop");
+        b.command(cmd);
+        b.directory(dir);
+        return b.environment();
+    }
+}
+=== K22a | com/zkerhub/link/readings/K22a.java | not a real nested class
+package com.zkerhub.link.readings;
+class ReflectGate$X {
+    Object f() throws Exception {
+        return Class.forName("java.net.Socket");
+    }
+}
+=== K22b | com/zkerhub/link/app/ReflectGate.java | a file named ReflectGate.java is allowed only in com/zkerhub/link/readings/
+package com.zkerhub.link.app;
+class ReflectGate {
+}
+=== K22d | com/zkerhub/link/readings/sub/Getprop.java | a file named Getprop.java is allowed only in com/zkerhub/link/readings/
+package com.zkerhub.link.readings.sub;
+class Getprop {
+}
+=== K22e | com/zkerhub/link/readings/Imposter2.java | java/lang/ProcessBuilder
+package com.zkerhub.link.readings;
+class Getprop {
+    Object f() throws Exception {
+        return new ProcessBuilder("sh").start();
+    }
+}
+=== K23a | com/zkerhub/link/readings/K23a.java | dalvik/system/DexFile.loadClass
+package com.zkerhub.link.readings;
+class K23a {
+    Object f() throws Exception {
+        return new dalvik.system.DexFile("x").loadClass("c", null);
+    }
+}
+=== K23b | com/zkerhub/link/readings/K23b.java | dalvik/system/DexFile.loadDex
+package com.zkerhub.link.readings;
+class K23b {
+    Object f() throws Exception {
+        return dalvik.system.DexFile.loadDex("a", "b", 0);
+    }
+}
+=== K24 | com/zkerhub/link/readings/K24.java | setAccessible
+package com.zkerhub.link.readings;
+class K24 {
+    void f(java.lang.reflect.Method m) {
+        m.setAccessible(true);
+    }
+}
+=== OK6 | com/zkerhub/link/readings/OkReflect.java | -
+package com.zkerhub.link.readings;
+class OkReflect {
+    String f(Object o, Class<?> t) {
+        return o.getClass().getName() + t.getSimpleName() + t.isArray() + t.isInterface() + t.getComponentType();
+    }
+}
+# S57 (brief 53): the app's one door into carprobe is CarSensors#read. CA1 to CA3 are app classes that reach for the reader, the
+# gate and the probe code; CA4 names another carprobe class; OK7 is the allowed call. CA2 and CA3 compile against the public
+# stubs in K6d and STUB_PROBES (the real ReflectGate and Probes are package-private).
+=== STUB_PROBES | com/zkerhub/link/readings/Probes.java | -
+package com.zkerhub.link.readings;
+public class Probes {
+    public static String getprop(String key) {
+        return key;
+    }
+}
+=== CA1 | com/zkerhub/link/app/CarEcarx.java | com/zkerhub/link/readings/EcarxReader
+package com.zkerhub.link.app;
+class CarEcarx {
+    Object f() {
+        return new com.zkerhub.link.readings.EcarxReader();
+    }
+}
+=== CA2 | com/zkerhub/link/app/CarGate.java | com/zkerhub/link/readings/ReflectGate.exists
+package com.zkerhub.link.app;
+class CarGate {
+    boolean f() {
+        return com.zkerhub.link.readings.ReflectGate.exists("com.ecarx.Car");
+    }
+}
+=== CA3 | com/zkerhub/link/app/CarProbes.java | com/zkerhub/link/readings/Probes.getprop
+package com.zkerhub.link.app;
+class CarProbes {
+    String f() {
+        return com.zkerhub.link.readings.Probes.getprop("ro.x");
+    }
+}
+=== CA4 | com/zkerhub/link/app/CarMore.java | com/zkerhub/link/readings/MainActivity
+package com.zkerhub.link.app;
+class CarMore {
+    Object f() {
+        return com.zkerhub.link.readings.MainActivity.class;
+    }
+}
+=== OK7 | com/zkerhub/link/app/OkCarSensors.java | -
+package com.zkerhub.link.app;
+class OkCarSensors {
+    String f() {
+        return com.zkerhub.link.readings.CarSensors.read(0x00100100);
+    }
+}
+# S59 (brief 55): the gate admits the signature read(I)String, not the name. The stub adds an overload read(long); CA5 calls it.
+# OK7 still passes against the stub because it calls read(int).
+=== STUB_CARSENSORS | com/zkerhub/link/readings/CarSensors.java | -
+package com.zkerhub.link.readings;
+public class CarSensors {
+    public static String read(int id) {
+        return null;
+    }
+    public static String read(long id) {
+        return null;
+    }
+}
+=== CA5 | com/zkerhub/link/app/CarOverload.java | com/zkerhub/link/readings/CarSensors.read
+package com.zkerhub.link.app;
+class CarOverload {
+    String f() {
+        return com.zkerhub.link.readings.CarSensors.read(5L);
+    }
+}
+# S186c: PowerManager.isInteractive is the one member of PowerManager the app may read; the cast is allowed, every other member is not
+=== OK8 | com/zkerhub/link/app/OkScreenOn.java | -
+package com.zkerhub.link.app;
+class OkScreenOn {
+    boolean f(android.content.Context c) {
+        return ((android.os.PowerManager) c.getSystemService("power")).isInteractive();
+    }
+}
+=== P85 | com/zkerhub/link/app/P85.java | android/os/PowerManager.isPowerSaveMode
+package com.zkerhub.link.app;
+class P85 {
+    boolean f(android.os.PowerManager p) {
+        return p.isPowerSaveMode();
+    }
+}
+=== P86 | com/zkerhub/link/app/P86.java | android/os/PowerManager$WakeLock
+package com.zkerhub.link.app;
+class P86 {
+    void f(android.os.PowerManager.WakeLock w) {
+        w.acquire();
+    }
+}
+=== P87 | com/zkerhub/link/app/P87.java | android/content/ContentResolver.insert
+package com.zkerhub.link.app;
+class P87 {
+    void f(android.content.ContentResolver r, android.net.Uri u) throws Exception {
+        r.insert(u, null);
+    }
+}
+=== P88 | com/zkerhub/link/app/P88.java | android/content/ContentResolver.update
+package com.zkerhub.link.app;
+class P88 {
+    void f(android.content.ContentResolver r, android.net.Uri u) throws Exception {
+        r.update(u, null, null, null);
+    }
+}
+=== P89 | com/zkerhub/link/app/P89.java | android/content/ContentResolver.delete
+package com.zkerhub.link.app;
+class P89 {
+    void f(android.content.ContentResolver r, android.net.Uri u) throws Exception {
+        r.delete(u, null, null);
+    }
+}
+=== P90 | com/zkerhub/link/app/P90.java | android/content/ContentResolver.call
+package com.zkerhub.link.app;
+class P90 {
+    void f(android.content.ContentResolver r, android.net.Uri u) throws Exception {
+        r.call(u, "m", null, null);
+    }
+}
+=== P91 | com/zkerhub/link/app/P91.java | android/content/ContentResolver.bulkInsert
+package com.zkerhub.link.app;
+class P91 {
+    void f(android.content.ContentResolver r, android.net.Uri u) throws Exception {
+        r.bulkInsert(u, null);
+    }
+}
+=== P92 | com/zkerhub/link/app/P92.java | android/content/ContentResolver.applyBatch
+package com.zkerhub.link.app;
+class P92 {
+    void f(android.content.ContentResolver r, android.net.Uri u) throws Exception {
+        r.applyBatch("a", null);
+    }
+}
+=== P93 | com/zkerhub/link/app/P93.java | android/content/ContentResolver.openOutputStream
+package com.zkerhub.link.app;
+class P93 {
+    void f(android.content.ContentResolver r, android.net.Uri u) throws Exception {
+        r.openOutputStream(u);
+    }
+}

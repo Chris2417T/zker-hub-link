@@ -1,0 +1,15 @@
+# Lights and turn signals
+
+Labels: `measured` (on the 7X), `community`, `unverified`.
+
+| ID | Reading | Hex id | Read with | Values / encoding | Update behaviour | Label | Source | Notes |
+|---|---|---|---|---|---|---|---|---|
+| LT-01 | Left turn indicator (`BCM_FUNC_LIGHT_LEFT_TRUN_SIGNAL`, spelling as the car has it) | `0x21051100` | `getFunctionValue` | 1 active, 0 off | **Holds a steady 1** for the whole time the stalk is active (6.8 s seen). It does not alternate 1/0 with the lamp, so it is a command state, not the flashing lamp | measured | our capture 12 Nov 2026, app 0.12.1 | An app that wants a blink must make its own. Polling at 20 to 500 ms never saw an alternation. |
+| LT-02 | Right turn indicator (`BCM_FUNC_LIGHT_RIGHT_TRUN_SIGNAL`) | `0x21051200` | `getFunctionValue` | 1 active, 0 off | Steady 1 for 3.2 s in one use | measured | our capture 12 Nov 2026, app 0.12.1 | In the same drive a third right-hand period (254.6 to 257.9 s) shows no change on this id at all. Unresolved: either the id missed a signal or the other pair (LT-04) means something else. |
+| LT-03 | Hazard flashers (`BCM_FUNC_LIGHT_HAZARD_FLASHERS`) | `0x21050F00` | `getFunctionValue` | 255 (no value) parked | Not seen live | unverified | our capture 18 Oct 2026 | Whether it carries a value with hazards on has not been captured. Assumption in our app: both indicator ids read 1 with hazards on (not observed). |
+| LT-04 | Ambient-light indicator status (`SETTING_FUNC_LIGHT_INDCR_STS`, `_INDCRDISP_STS`) | `0x2A091500` / `0x2A091400` | `getFunctionValue` | 0, 1, 2, 3 | Mostly moves with the indicators: 1 for 14 s from the left period, 2 for 3.3 s twice for the right. Stayed on 7.8 s longer than the left id | measured | our captures 2 Nov, 12 Nov 2026 | 1 = left, 2 = right is an inference. The value 3 at the end of a drive is unexplained. |
+| LT-05 | Wide view when turning (`SETTING_FUNC_TURN_ENTRY_AG_WIDE_VIS`) | `0x20260600` | `getFunctionValue` | 255 (no value) parked | n/a | measured | our capture 18 Oct 2026 | The setting for the low-speed side view; see [cameras](cameras.md). |
+| LT-06 | Dipped beam, front and rear position lamps | `0x21050100`, `0x21050800`, `0x21050C00` | `getFunctionValue` | 1 to 0 when the lights were switched off | Changes with the switch | measured | our capture 18 Oct 2026 | `BCM_FUNC_LIGHT_DIPPED_BEAM`, `..._FRONT_POSITION_LAMPS`, `..._REAR_POSITION_LAMPS`. |
+| LT-07 | Exterior light switch position (`SETTING_FUNC_LAMP_EXTERIOR_LIGHT_CONTROL`) | `0x20040E00` | `getFunctionValue` | 537136643 to 0 when lights went off | Changes with the switch | measured | our capture 18 Oct 2026 | |
+| LT-08 | Reversing lamps (`BCM_FUNC_LIGHT_REVERSING_LAMPS`) | `0x21050E00` | `getFunctionValue` | 1 in R, 0 otherwise | Changes with reverse | measured | our captures 17 Oct, 2 Nov 2026; community dts88 | Useful as a cross-check for R. |
+| LT-09 | Stop lamps | `0x21050D00` | `getFunctionValue` | 0 / 1 | See [drive-and-motion](drive-and-motion.md) DM-23 | measured | our captures 18 Oct, 12 Nov 2026 | |

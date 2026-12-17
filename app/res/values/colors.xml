@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Zker Hub brand tokens, day (researcher-68, theme.ts). Theme.java holds the same values; a test checks they match. -->
+<resources>
+    <color name="zker_canvas">#F2F0EC</color>
+    <color name="zker_surface">#FCFBF9</color>
+    <color name="zker_raised">#E9E6E1</color>
+    <color name="zker_ink">#172329</color>
+    <color name="zker_muted">#4A5155</color>
+    <color name="zker_line">#D8D5CF</color>
+    <color name="zker_accent">#076F97</color>
+    <bool name="zker_light_bars">true</bool>
+</resources>

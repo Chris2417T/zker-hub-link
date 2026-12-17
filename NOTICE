@@ -1,0 +1,124 @@
+Zker Hub Link
+Copyright 2026 Zker Hub Link contributors
+
+Licensed under the GNU General Public License version 3 only (GPL-3.0-only); see LICENSE.
+This program comes with ABSOLUTELY NO WARRANTY; see sections 15 and 16 of LICENSE.
+
+Zker Hub Link is an independent project. It is not affiliated with or endorsed by Zeekr, Geely or ECARX.
+Zeekr and 7X are trademarks of their owners; the names are used only to describe compatibility.
+
+
+Third-party code
+================
+app/src/io/nayuki/qrcodegen/ - QR Code generator library (Java), copied unchanged from
+https://github.com/nayuki/QR-Code-generator (commit 3c6d0b3). Copyright (c) Project Nayuki. MIT License; the full licence
+text is kept in each file's header.
+
+
+Font
+====
+Titillium Web Bold (digits only, app/res/raw/titillium_web_700_digits.ttf), used by the sprint timer.
+SIL Open Font License 1.1; the licence text is app/res/raw/ofl.txt.
+
+
+Data
+====
+app/res/raw/limits.bin, app/res/raw/mapbg.bin and app/res/raw/sg_cameras.bin are databases derived from the
+sources below by the scripts in tools/osm-limits/ and tools/speed-cameras/. limits.bin, mapbg.bin and the OpenStreetMap
+part of sg_cameras.bin are a Derived Database under the Open Database Licence (ODbL) 1.0. The data.gov.sg parts of
+limits.bin and sg_cameras.bin are under the Singapore Open Data Licence (SODL) 1.0.
+
+OpenStreetMap (limits.bin, mapbg.bin, OSM speed_camera nodes in sg_cameras.bin, which covers Singapore and Peninsular Malaysia):
+  (c) OpenStreetMap contributors, available under the Open Database Licence, https://www.openstreetmap.org/copyright
+
+data.gov.sg (Singapore Open Data Licence version 1.0, https://data.gov.sg/open-data-licence):
+  Contains information from Location of Speed Cameras in Singapore accessed on 5 November 2026 from data.gov.sg
+  (Singapore Police Force), made available under the terms of the Singapore Open Data Licence version 1.0
+  https://data.gov.sg/open-data-licence.
+  Contains information from Singapore Police Force Mobile Speed Cameras accessed on 5 November 2026 from data.gov.sg
+  (Singapore Police Force), made available under the terms of the Singapore Open Data Licence version 1.0
+  https://data.gov.sg/open-data-licence.
+  Contains information from LTA School Zone accessed on 2026 from data.gov.sg (Land Transport Authority), made
+  available under the terms of the Singapore Open Data Licence version 1.0 https://data.gov.sg/open-data-licence.
+
+
+Facts learned from other projects (no code copied)
+==================================================
+Vehicle signal ids, value codes and head-unit behaviour were learned from these projects' published findings. Only
+facts are used; none of their code is in this app or in this repository.
+
+- dts88/zeekr-shortcut-car (Zeekr 7X), GPL-3.0: https://github.com/dts88/zeekr-shortcut-car
+  Car signal ids and value codes, including the blind-spot (LCMA) signals from its pull request #174.
+- maxim-saplin/zee-power-toys (Zeekr 001), MIT: https://github.com/maxim-saplin/zee-power-toys
+  Charging signal ids.
+- Dantenothing/openavm-recorder (Zeekr 7X, AU), no licence stated: https://github.com/Dantenothing/openavm-recorder
+  Surround-camera composite layout.
+- kitnipanz/7xdash-companion, GPL-3.0: https://github.com/kitnipanz/7xdash-companion
+  The blind-spot (LCMA) signals on the setting_zeekr service.
+- iheeleme/ZeePlay, GPL-3.0: https://github.com/iheeleme/ZeePlay
+  The navigation signal ids 0x50010B00 and 0x50010200 carry JSON bytes (its pull request #1).
+- wysie/zeekr-shortcut-car (a fork of the dts88 project; the address now redirects to wysie/zeekr-companion), GPL-3.0: https://github.com/wysie/zeekr-shortcut-car
+  The Zeekr 009 camera map and notes.
+- FerixzTanz/CAMCORDER, GPL-3.0: https://github.com/FerixzTanz/CAMCORDER
+  The early HUD side-view feature and its blind-spot report.
+- islamamrr/Cityray-ambient, no licence stated: https://github.com/islamamrr/Cityray-ambient
+  Geely Cityray notes: the car_signal route, sentinel values and the push rate.
+- jlunnn/CarPiano, MIT: https://github.com/jlunnn/CarPiano
+  App Lab behaviour.
+- lisindima/GeelyDiagnostics, no licence stated: https://github.com/lisindima/GeelyDiagnostics
+  The decimal id family on other Geely cars.
+- Evilk9088/Navi-Link, no licence stated: https://github.com/Evilk9088/Navi-Link
+  The description of the Amap navigation broadcast.
+- AndyShaman/BYDMate, PolyForm Noncommercial 1.0.0: https://github.com/AndyShaman/BYDMate
+  The description of the Amap navigation broadcast.
+- maxim-saplin/ynavi-zee, no licence stated: https://github.com/maxim-saplin/ynavi-zee
+  Cluster and HUD projection through the Car App Library.
+
+
+Charge card artwork
+===================
+docs/charge-card/index.html (the shareable charge card) carries these images; none of it is part of the GPL-3.0-only grant of the code.
+
+Car illustrations: the seven Zeekr 7X colour images embedded in the card were generated with Google Gemini (AI-generated, December 2026)
+and supplied by the project owner. They show a Zeekr 7X with its marks (emblem and "7X" plate); those marks belong to their owner.
+The images are not Zeekr artwork. The non-affiliation statement applies to them too: no endorsement by Zeekr is implied. The
+GPL-3.0-only licence gives no right to use those marks (section 7 allows declining trademark rights).
+
+Landmark photos: 30 photographs from Wikimedia Commons, loaded from there when the card is used (not stored in this repository). The
+card shows "Photo: <author>, <licence>" for the photo in use. Format: title, author, licence: Commons page.
+
+Singapore:
+- Marina Bay Sands (215599511), Pierrick Lemaret, CC BY 3.0: https://commons.wikimedia.org/wiki/File:Marina_Bay_Sands_(215599511).jpeg
+- Singapore (SG), Gardens by the Bay, Supertree Grove -- 2019 -- 4752, Dietmar Rabich, CC BY-SA 4.0: https://commons.wikimedia.org/wiki/File:Singapore_(SG),_Gardens_by_the_Bay,_Supertree_Grove_--_2019_--_4752.jpg
+- Merlion Park Fountain (2025), Icantthinkofanamexd, CC BY 4.0: https://commons.wikimedia.org/wiki/File:Merlion_Park_Fountain_(2025).jpg
+- At Jewel Changi, Singapore 2023 36, Mike Peel, CC BY-SA 4.0: https://commons.wikimedia.org/wiki/File:At_Jewel_Changi,_Singapore_2023_36.jpg
+- Floating Platform and illuminated East Coast Parkway seen from the sky observation deck of Marina Bay Sands Singapore, Basile Morin, CC BY-SA 4.0: https://commons.wikimedia.org/wiki/File:Floating_Platform_and_illuminated_East_Coast_Parkway_seen_from_the_sky_observation_deck_of_Marina_Bay_Sands_Singapore.jpg
+- ArtScience Museum, Marina Bay Sands, Singapore, Basile Morin, CC BY-SA 4.0: https://commons.wikimedia.org/wiki/File:ArtScience_Museum,_Marina_Bay_Sands,_Singapore.jpg
+- 2016 Singapur, Downtown Core, Esplanade – Theatres on the Bay (06), Marcin Konsek, CC BY-SA 4.0: https://commons.wikimedia.org/wiki/File:2016_Singapur,_Downtown_Core,_Esplanade_%E2%80%93_Theatres_on_the_Bay_(06).jpg
+- Henderson Wave Bridge (I), Supanut Arunoprayote, CC BY 4.0: https://commons.wikimedia.org/wiki/File:Henderson_Wave_Bridge_(I).jpg
+- CBD skyline, Singapore, 2014 (02), Bahnfrend, CC BY-SA 4.0: https://commons.wikimedia.org/wiki/File:CBD_skyline,_Singapore,_2014_(02).JPG
+- Marina Bay, Singapore (233737), Moheen Reeyad, CC BY-SA 4.0: https://commons.wikimedia.org/wiki/File:Marina_Bay,_Singapore_(233737).jpg
+
+Malaysia:
+- Kuala Lumpur Malaysia Petronas-Twin-Towers-01, CEphoto, Uwe Aranas, CC BY-SA 3.0: https://commons.wikimedia.org/wiki/File:Kuala_Lumpur_Malaysia_Petronas-Twin-Towers-01.jpg
+- 57 Kuala Lumpur skyline with Mont Kiara and Petronas Towers by night, Marek Ślusarczyk (Tupungato), CC BY 3.0: https://commons.wikimedia.org/wiki/File:57_Kuala_Lumpur_skyline_with_Mont_Kiara_and_Petronas_Towers_by_night.jpg
+- Saloma Link - 2020-02-21 2, Renek78, CC BY-SA 4.0: https://commons.wikimedia.org/wiki/File:Saloma_Link_-_2020-02-21_2.jpg
+- Putrajaya Malaysia Seri-Wawasan-Bridge-01, CEphoto, Uwe Aranas, CC BY-SA 3.0: https://commons.wikimedia.org/wiki/File:Putrajaya_Malaysia_Seri-Wawasan-Bridge-01.jpg
+- PUTRA MOSQUE ARCHITECTURE, Iamsantanubose, CC BY-SA 4.0: https://commons.wikimedia.org/wiki/File:PUTRA_MOSQUE_ARCHITECTURE.jpg
+- 2016 Kuala Lumpur, Budynek Sułtana Abdula Samada (01), Marcin Konsek, CC BY-SA 4.0: https://commons.wikimedia.org/wiki/File:2016_Kuala_Lumpur,_Budynek_Su%C5%82tana_Abdula_Samada_(01).jpg
+- Canopy of KL Forest Eco Park at Kuala Lumpur Tower (Menara KL), Malaysia on 28 July 2020 at 153335, Frostpolar, CC BY-SA 4.0: https://commons.wikimedia.org/wiki/File:Canopy_of_KL_Forest_Eco_Park_at_Kuala_Lumpur_Tower_(Menara_KL),_Malaysia_on_28_July_2020_at_153335.jpg
+- Hazy Penang Bridge - panoramio, CK Tan, CC BY 3.0: https://commons.wikimedia.org/wiki/File:Hazy_Penang_Bridge_-_panoramio.jpg
+- Penang Malaysia The-George-Town-Dispensary-01, CEphoto, Uwe Aranas, CC BY-SA 3.0: https://commons.wikimedia.org/wiki/File:Penang_Malaysia_The-George-Town-Dispensary-01.jpg
+- Batu Caves, Selangor, Malaysia 🇲🇾 - Monkey in the Hand, Sharon Hahn Darlin, CC BY 2.0: https://commons.wikimedia.org/wiki/File:Batu_Caves,_Selangor,_Malaysia_%F0%9F%87%B2%F0%9F%87%BE_-_Monkey_in_the_Hand.jpg
+
+Australia:
+- (1)Sydney Opera House sunset-1, Sardaka, CC BY 3.0: https://commons.wikimedia.org/wiki/File:(1)Sydney_Opera_House_sunset-1.jpg
+- Sydney Harbour Bridge night, Diliff, CC BY-SA 3.0: https://commons.wikimedia.org/wiki/File:Sydney_Harbour_Bridge_night.jpg
+- Melbourne (AU), Melbourne City Centre -- 2019 -- 1493-7, Dietmar Rabich, CC BY-SA 4.0: https://commons.wikimedia.org/wiki/File:Melbourne_(AU),_Melbourne_City_Centre_--_2019_--_1493-7.jpg
+- Brisbane skyline from Story Bridge Fortitude Valley P1040617 01, John Robert McPherson, CC BY-SA 4.0: https://commons.wikimedia.org/wiki/File:Brisbane_skyline_from_Story_Bridge_Fortitude_Valley_P1040617_01.jpg
+- Perth (AU), Elizabeth Quay -- 2019 -- 0259, Dietmar Rabich, CC BY-SA 4.0: https://commons.wikimedia.org/wiki/File:Perth_(AU),_Elizabeth_Quay_--_2019_--_0259.jpg
+- Skylines of Surfers Paradise, Queensland, autumn 2023, 13, Chris Olszewski, CC BY-SA 4.0: https://commons.wikimedia.org/wiki/File:Skylines_of_Surfers_Paradise,_Queensland,_autumn_2023,_13.jpg
+- Princetown (AU), Port Campbell National Park, Twelve Apostles -- 2019 -- 0930, Dietmar Rabich, CC BY-SA 4.0: https://commons.wikimedia.org/wiki/File:Princetown_(AU),_Port_Campbell_National_Park,_Twelve_Apostles_--_2019_--_0930.jpg
+- Adelaide's changing skyline from Rymill Park, Michael Coghlan, CC BY-SA 2.0: https://commons.wikimedia.org/wiki/File:Adelaide%27s_changing_skyline_from_Rymill_Park.jpg
+- Flinders Street Station, Melbourne, at the intersection of Swanston Street and Flinders Street, 1927 - Glass plate, Victoria State Transport Authority, restored by Adam Cuerden, Public domain: https://commons.wikimedia.org/wiki/File:Flinders_Street_Station,_Melbourne,_at_the_intersection_of_Swanston_Street_and_Flinders_Street,_1927_-_Glass_plate.jpg
+- Australian House of Representatives - Parliament of Australia, JJ Harrison, CC BY-SA 3.0: https://commons.wikimedia.org/wiki/File:Australian_House_of_Representatives_-_Parliament_of_Australia.jpg

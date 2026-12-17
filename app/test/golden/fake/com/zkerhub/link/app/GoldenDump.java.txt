@@ -1,0 +1,165 @@
+package com.zkerhub.link.app;
+
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Typeface;
+import java.lang.reflect.Field;
+
+/**
+ * Runs the renderer's drawTab over the golden matrix on the recording stand-ins and returns the whole draw log. The matrix: every look x edge x
+ * density x 40, 110 and no limit x colour (Red, Inverted, Amber then Red) x rest, fading and warning x glow 0 and 100 x screen and HUD; then the added cases (H3b): blink on, night colours and the thin number stroke over a smaller matrix.
+ */
+public class GoldenDump {
+    public static String dump() throws Exception {
+        Theme.apply(false);
+        StringBuilder out = new StringBuilder();
+        Canvas c = new Canvas();
+        for (SignRenderer.Look rl : SignRenderer.Look.values()) {
+            SignRenderer r = new SignRenderer(rl);
+            for (Field f : SignRenderer.class.getDeclaredFields()) {
+                if (f.getType() == Paint.class) {
+                    f.setAccessible(true);
+                    ((Paint) f.get(r)).name = f.getName();
+                }
+            }
+            for (int glowPct : new int[] {0, 100}) {
+                Theme.glowPct = glowPct;
+                r.restyle();
+                for (WarningLook.Colour col : new WarningLook.Colour[] {WarningLook.Colour.RED, WarningLook.Colour.INVERTED, WarningLook.Colour.AMBER_RED}) {
+                    WarningLook look = WarningLook.builder().colour(col).motion(WarningLook.Motion.PULSE).glow(true).blink(false).build();
+                    for (int tabLook = 0; tabLook < 3; tabLook++) {
+                        for (boolean right : new boolean[] {false, true}) {
+                            for (String text : new String[] {"40", "110", "—"}) {
+                                for (int state = 0; state < 3; state++) {
+                                    float warn = new float[] {0, 0.6f, 1}[state];
+                                    float pulse = new float[] {0, 0.5f, 1}[state];
+                                    float caution = new float[] {0.7f, 0.4f, 0}[state];
+                                    float opacity = new float[] {1, 0.6f, 1}[state];
+                                    for (float density : new float[] {1, 2.25f}) {
+                                        SignState s = new SignState(text, warn, pulse, false, false, caution, look);
+                                        Canvas.log.setLength(0);
+                                        r.drawTab(c, (int) (76 * density), (int) (120 * density), right, s, opacity, tabLook);
+                                        out.append("## ").append(rl).append(" glow").append(glowPct).append(' ').append(col).append(" look").append(tabLook)
+                                                .append(right ? " right " : " left ").append(text.equals("—") ? "none" : text)
+                                                .append(" state").append(state).append(" x").append(density).append('\n').append(Canvas.log);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        addCases(out, c);
+        return out.toString();
+    }
+
+    /**
+     * H4d: the first line is "checked N cases"; every case where drawing the tab changed what the sign's own draw() logs follows as a line. Per look
+     * (screen, HUD) and sign state, the sign is drawn, then the tab in every look and edge (warning, caution, rest), then the sign again; and the
+     * reverse: the tab in every look, then the sign, against a fresh renderer's sign.
+     */
+    public static String leak() throws Exception {
+        Theme.apply(false);
+        StringBuilder bad = new StringBuilder();
+        int cases = 0;
+        Canvas c = new Canvas();
+        for (SignRenderer.Look rl : SignRenderer.Look.values()) {
+            for (WarningLook.Colour col : new WarningLook.Colour[] {WarningLook.Colour.RED, WarningLook.Colour.INVERTED, WarningLook.Colour.AMBER_RED}) {
+                WarningLook look = WarningLook.builder().colour(col).motion(WarningLook.Motion.PULSE).glow(true).blink(false).build();
+                for (int state = 0; state < 3; state++) {
+                    float[] warn = {0, 0.6f, 1};
+                    float[] pulse = {0, 0.5f, 1};
+                    float[] caution = {0.7f, 0.4f, 0};
+                    SignState sign = new SignState("40", warn[state], pulse[state], false, false, caution[state], look);
+                    SignState tab = new SignState("110", 1, 1, false, false, 0.5f, look);
+                    SignState rest = new SignState("40", 0, 0, false, false, 0.7f, look);
+                    SignRenderer r = new SignRenderer(rl);
+                    String first = signLog(r, c, sign);
+                    tabs(r, c, tab);
+                    tabs(r, c, rest);
+                    cases++;
+                    if (!first.equals(signLog(r, c, sign))) {
+                        bad.append("draw, tab, draw differ: ").append(rl).append(' ').append(col).append(" state").append(state).append('\n');
+                    }
+                    SignRenderer r2 = new SignRenderer(rl);
+                    tabs(r2, c, tab);
+                    cases++;
+                    if (!first.equals(signLog(r2, c, sign))) {
+                        bad.append("tab, draw differs from a fresh draw: ").append(rl).append(' ').append(col).append(" state").append(state).append('\n');
+                    }
+                }
+            }
+        }
+        return "checked " + cases + " cases" + (bad.length() > 0 ? "\n" + bad : "");
+    }
+
+    private static String signLog(SignRenderer r, Canvas c, SignState s) {
+        Canvas.log.setLength(0);
+        r.draw(c, 100, 100, 100, 100, s, 1);
+        return Canvas.log.toString();
+    }
+
+    private static void tabs(SignRenderer r, Canvas c, SignState s) {
+        for (int tabLook = 0; tabLook < 3; tabLook++) {
+            for (boolean right : new boolean[] {false, true}) {
+                r.drawTab(c, 76, 120, right, s, 1, tabLook);
+            }
+        }
+    }
+
+    /**
+     * H3b: the cases the first matrix never reached: blink on (both halves of a blink), the night colours and the thin number stroke (a font that
+     * has a heavy weight of its own). Every combination but the first matrix's (day, thick, blink off), at glow 100, density 2.25, the left edge and the 40.
+     */
+    private static void addCases(StringBuilder out, Canvas c) throws Exception {
+        Field heavy = SignRenderer.class.getDeclaredField("heavyFace");
+        Field thick = SignRenderer.class.getDeclaredField("thick");
+        heavy.setAccessible(true);
+        thick.setAccessible(true);
+        for (int combo = 1; combo < 8; combo++) {
+            boolean night = (combo & 1) != 0;
+            boolean thin = (combo & 2) != 0;
+            boolean blink = (combo & 4) != 0;
+            Theme.apply(night);
+            Theme.glowPct = 100;
+            // The number paints read thick() when the renderer is made, so the font probe is answered first
+            heavy.set(null, Typeface.DEFAULT_BOLD);
+            thick.set(null, !thin);
+            for (SignRenderer.Look rl : SignRenderer.Look.values()) {
+                SignRenderer r = new SignRenderer(rl);
+                for (Field f : SignRenderer.class.getDeclaredFields()) {
+                    if (f.getType() == Paint.class) {
+                        f.setAccessible(true);
+                        ((Paint) f.get(r)).name = f.getName();
+                    }
+                }
+                for (WarningLook.Colour col : new WarningLook.Colour[] {WarningLook.Colour.RED, WarningLook.Colour.INVERTED, WarningLook.Colour.AMBER_RED}) {
+                    WarningLook look = WarningLook.builder().colour(col).motion(WarningLook.Motion.PULSE).glow(true).blink(blink).build();
+                    for (int tabLook = 0; tabLook < 3; tabLook++) {
+                        for (boolean right : new boolean[] {false}) {
+                            for (String text : new String[] {"40"}) {
+                                for (int state = 0; state < 4; state++) {
+                                    // Pulse 0.1 is the lit half of a blink (two cycles, split at half), 0.3 the dark half
+                                    float warn = new float[] {0.6f, 0.6f, 1, 1}[state];
+                                    float pulse = new float[] {0.1f, 0.3f, 0.3f, 0.1f}[state];
+                                    float caution = new float[] {0.4f, 0.4f, 0, 0}[state];
+                                    float opacity = new float[] {1, 1, 1, 0.6f}[state];
+                                    SignState s = new SignState(text, warn, pulse, false, false, caution, look);
+                                    Canvas.log.setLength(0);
+                                    r.drawTab(c, (int) (76 * 2.25f), (int) (120 * 2.25f), right, s, opacity, tabLook);
+                                    out.append("## ADD ").append(rl).append(night ? " night" : " day").append(thin ? " thin" : " thick").append(blink ? " blink" : " steady")
+                                            .append(' ').append(col).append(" look").append(tabLook).append(right ? " right " : " left ").append(text)
+                                            .append(" state").append(state).append('\n').append(Canvas.log);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Theme.apply(false);
+        heavy.set(null, Typeface.DEFAULT_BOLD);
+        thick.set(null, true);
+    }
+}

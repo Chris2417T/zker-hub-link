@@ -1,0 +1,52 @@
+package android.graphics;
+
+/** Test stand-in: records every draw call of the hidden tab as one log line. */
+public class Canvas {
+    public static StringBuilder log = new StringBuilder();
+
+    public void drawPath(Path p, Paint q) {
+        log.append("P ").append(p.s).append("| ").append(q.desc()).append('\n');
+    }
+
+    public void drawText(String t, float x, float y, Paint q) {
+        log.append("T ").append(t).append(' ').append(x).append(' ').append(y).append(" | ").append(q.desc()).append('\n');
+    }
+
+    public void drawCircle(float a, float b, float c, Paint q) {
+        log.append("circle ").append(a).append(' ').append(b).append(' ').append(c).append(" | ").append(q.desc()).append('\n');
+    }
+
+    public void drawRoundRect(float a, float b, float c, float d, float e, float f, Paint q) {
+        log.append("roundRect\n");
+    }
+
+    public void drawRoundRect(RectF r, float f, float g, Paint q) {
+        log.append("roundRect\n");
+    }
+
+    public void drawLine(float a, float b, float c, float d, Paint q) {
+        log.append("line\n");
+    }
+
+    public void drawArc(RectF r, float a, float b, boolean c, Paint q) {
+        log.append("arc\n");
+    }
+
+    public void drawRect(float a, float b, float c, float d, Paint q) {
+        log.append("rect\n");
+    }
+
+    public void drawOval(RectF r, Paint q) {
+        log.append("oval\n");
+    }
+
+    public int save() {
+        return 0;
+    }
+
+    public void restore() {
+    }
+
+    public void translate(float a, float b) {
+    }
+}

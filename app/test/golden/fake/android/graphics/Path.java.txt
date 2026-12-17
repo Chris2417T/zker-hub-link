@@ -1,0 +1,26 @@
+package android.graphics;
+
+/** Test stand-in: a path is the text of its calls. */
+public class Path {
+    String s = "";
+
+    public void rewind() {
+        s = "";
+    }
+
+    public void moveTo(float x, float y) {
+        s += "M" + x + "," + y + " ";
+    }
+
+    public void lineTo(float x, float y) {
+        s += "L" + x + "," + y + " ";
+    }
+
+    public void arcTo(RectF r, float a, float b) {
+        s += "A" + r.l + "," + r.t + "," + r.r + "," + r.b + "," + a + "," + b + " ";
+    }
+
+    public void close() {
+        s += "Z ";
+    }
+}

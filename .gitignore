@@ -1,0 +1,54 @@
+# Build output (rebuild with app/build.sh)
+app/build/
+*.apk
+*.aab
+*.idsig
+local.properties
+
+# Signing keys never go in git
+*.keystore
+*.jks
+*.p12
+.env
+.env.*
+
+# Local tool settings
+.claude/settings.local.json
+.claude/worktrees/
+
+# OS and editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log
+*.swp
+*~
+
+# Download page password hash and sessions
+tools/apk-share/.auth/
+tools/apk-share/.logs/
+
+# TomTom API key for the speed-limit app part (never commit)
+app/keys.properties
+# OSM tool: raw Overpass response
+tools/osm-limits/.cache/
+tools/speed-cameras/.cache/
+
+# Owner's private Share QR host (the app hides Share without it); copy app/charge_share_url.example to app/res/raw/charge_share_url.txt to enable
+app/res/raw/charge_share_url.txt
+
+# Private working files (also export-ignored in .gitattributes)
+/.dashboard-private/
+/.agents/
+/dashboard/
+/memory/
+
+# Generated and local tooling
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+
+# Probe captures (tracked fixtures under handoff/**/fixtures are unaffected)
+capture-*.jsonl

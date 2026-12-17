@@ -1,0 +1,17 @@
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.png binary
+handoff/**/fixtures/** -text
+
+# Private working files: left out of the public export (tools/release/export-public.sh)
+/.claude/ export-ignore
+/memory/ export-ignore
+/research_notes/ export-ignore
+/handoff/ export-ignore
+/dashboard/ export-ignore
+/.agents/ export-ignore
+/.dashboard-private/ export-ignore
+/CLAUDE.md export-ignore
+/notes/ export-ignore
+/reports/* export-ignore
+/reports/images -export-ignore

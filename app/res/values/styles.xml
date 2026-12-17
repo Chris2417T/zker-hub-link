@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app theme (DECISIONS S65): the Material base with the Zker Hub brand colours, so the status bar, the navigation bar
+     and every default control (including the Car readings buttons) lose the pink default tint. Day or night follows the
+     car through values-night. The speed-limit screens also paint themselves from Theme.java, which can override the car. -->
+<resources>
+    <style name="ZkerTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:colorPrimary">@color/zker_canvas</item>
+        <item name="android:colorPrimaryDark">@color/zker_canvas</item>
+        <item name="android:colorAccent">@color/zker_accent</item>
+        <item name="android:colorControlNormal">@color/zker_muted</item>
+        <item name="android:colorControlActivated">@color/zker_accent</item>
+        <item name="android:colorControlHighlight">@color/zker_line</item>
+        <item name="android:colorButtonNormal">@color/zker_raised</item>
+        <item name="android:colorBackground">@color/zker_canvas</item>
+        <item name="android:windowBackground">@color/zker_canvas</item>
+        <item name="android:textColorPrimary">@color/zker_ink</item>
+        <item name="android:textColorSecondary">@color/zker_muted</item>
+        <item name="android:textColorHint">@color/zker_muted</item>
+        <item name="android:statusBarColor">@color/zker_canvas</item>
+        <item name="android:navigationBarColor">@color/zker_canvas</item>
+        <item name="android:windowLightStatusBar">@bool/zker_light_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/zker_light_bars</item>
+    </style>
+</resources>

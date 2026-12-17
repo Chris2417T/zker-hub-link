@@ -1,0 +1,23 @@
+# Body, doors, locks, seats and cabin sensors
+
+Doors, locks, sentry, screen power, seats and the car's cabin sensors. Labels: `measured` (on the 7X), `community`, `unverified`. See [value-encodings](value-encodings.md) for sentinels and zones.
+
+| ID | Reading | Hex id | Read with | Values / encoding | Update behaviour | Label | Source | Notes |
+|---|---|---|---|---|---|---|---|---|
+| BD-01 | Door (`BCM_FUNC_DOOR`), per zone | `0x21020100` | `getFunctionValue(id, zone)` | Zone 1 = driver door, zone 4 = rear-right door. 0 closed, 1 moving or open, `0x21020101` (553779457) = `DOOR_PAUSE` | 0, 1, pause, 1, 0 each time a door is opened or closed | measured | our captures 17 Oct, 18 Oct 2026 | The pause state appears mid-travel, which suggests powered doors (inference). The plain no-zone read returns -1. Zones 2 and 3 were not read. |
+| BD-02 | Door pause value | `0x21020101` | n/a | `IBcm.DOOR_PAUSE` | n/a | measured | our capture 17 Oct 2026, app 0.1.0 | New in our captures; not reported by the community before. |
+| BD-03 | Central lock (`SETTING_FUNC_CENTRAL_LOCK`) | `0x20100900` | `getFunctionValue` | 1 to 0 when the doors were used; 0 parked | Changes | measured | our capture 18 Oct 2026, app 0.2.1 | |
+| BD-04 | Auto hold (`SETTING_FUNC_AUTO_HOLD`) | `0x20060400` | `getFunctionValue` | 1 to 0 during the doors run | Changes | measured | our capture 18 Oct 2026 | |
+| BD-05 | Sentry (`SETTING_FUNC_VSTD_MODE_STS`) | `0x20240100` | `getFunctionValue` | 0 off, 1 on (both seen: 0 to 1 to 0 twice). 2 = "armed" per community | Changes when toggled | measured (0, 1); community (2) | our captures 17 Oct, 18 Oct 2026; community dts88 | Value 2 needs the car locked; not seen. |
+| BD-06 | Screen power (`SETTING_FUNC_SCREEN_POWER_EVENT`) | `0x20290300` | `getFunctionValue` | 0 = screen lit (0 throughout our run) | n/a | measured (0); community (1 = dark, 255 = unreadable) | our capture 17 Oct 2026; community dts88 | Community: it changes about 346 s ahead of `ACTION_SCREEN_OFF` (provisional). Not seen to change in our runs. |
+| BD-07 | Seat belt, driver (`SENSOR_TYPE_SAFE_BELT_DRIVER`) | `0x00201200` | sensor value | 1 buckled, 0 unbuckled | 1 to 0 at the end of a drive | measured | our captures 18 Oct, 2 Nov 2026 | |
+| BD-08 | Seat occupation, driver / passenger | `0x00203300` / `0x00203400` | `getSensorEvent` | Driver 2110210, passenger 2110209 (`SEAT_OCCUPATION_STATUS_NONE`) | Passenger changed to "none" in a mirror/HUD run | measured | our capture 18 Oct 2026, app 0.2.1; ids also published by dts88 | Which constant 2110210 is, was not decoded. |
+| BD-09 | Rain sensor (`SETTING_FUNC_OMS_DETECTION_RAIN_FALL_STATUS`) | `0x20314900` | `getFunctionValue` | Values 0, 1, 8 seen | Changed in rain | measured | our capture 2 Nov 2026, app 0.5.0 | It was raining (owner confirmed). |
+| BD-10 | Cabin light sensors (`SETTING_FUNC_OMS_LIGHT_PERCEPTION_AMB` / `_FW`) | `0x20328A00` / `0x20328B00` | `getFunctionValue` | 0 to 40 / 0 to 2544 (ambient / forward) | Change constantly; noise | measured | our captures 2 Nov, 12 Nov 2026 | |
+| BD-11 | Cabin camera block status (`SETTING_FUNC_OMS_CAMERA_BLOCK_STATUS`) | `0x20329F00` | `getFunctionValue` | -1 | Did not change | measured | our capture 2 Nov 2026 | Belongs to the cabin camera. |
+| BD-12 | Camera cover switch (`SETTING_FUNC_CAMERA_COVER_SWITCH`) | `0x2031E800` | `getFunctionValue` | 0 | Did not change | measured | our capture 2 Nov 2026 | |
+| BD-13 | Door-open warning settings | `0x20120100`, `0x20120200` | `getFunctionValue` | Active = 1; volume = 255 (no value) | Not observed changing | measured | our capture 18 Oct 2026 (catalogue) | Settings, not door state. |
+| BD-14 | Rear-view mirror adjust (`BCM_FUNC_REAR_MIRROR_ADJUST`, `_OPTION`) | not recorded | `getFunctionValue` | 0 to 1 to 2 to 1 to 0, with the option 1 to 2 | Changes while the mirror is adjusted | measured | our capture 18 Oct 2026 | Hex id is in the car's catalogue; not copied here. |
+| BD-15 | Mirror tilt on entering R (`SETTING_FUNC_EXTRA_MIRROR_TILT_ADJUST`), driver | `0x2031EF00` zone 1 | `getFunctionValue` | Stayed 1 in R | n/a | measured | our capture 17 Oct 2026 | CONFLICT with community dts88 (1 to 4 to 2 on entering R). The mirror-dip setting is probably off on our car (inference). Not a reliable reverse indicator. |
+| BD-16 | Window, seat and climate controls | n/a | n/a | No reading changed when used | n/a | measured | our capture 18 Oct 2026 | The run watched only values the support check had read, and that check stopped early; worth repeating. |
+| BD-17 | Battery minimum temperature (`SETTING_FUNC_BATTERY_TEMP_MIN`) | `0x20320500` | `getFunctionValue` | 31.4 to 31.3 degrees | Changes on its own, slowly | measured | our capture 18 Oct 2026 | Noise in change logs. |
