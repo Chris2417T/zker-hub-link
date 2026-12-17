@@ -216,7 +216,7 @@ public final class ChargeScreenTests {
         near(246.0, ChargePlot.top(day, ChargePlot.VOLTS), 1e-9);
     }
 
-    private static void ticksAndCrosshair() {
+    private static void ticksAndCrosshair() throws Exception {
         // the minute grid (CP24b, attack 48): the smallest of 1, 2, 5, 10, 15, 30, 60, 120 minutes with at most twelve steps across and 48 dp between labels
         long min = 60_000L;
         eq(min, ChargePlot.minuteStep(min, 849));
@@ -313,7 +313,10 @@ public final class ChargeScreenTests {
         String shareBase = "https://zkerhub.github.io/zker-hub-link/charge-card/";
         String shareUrl = ChargeShare.url(shareBase, shareSum, sharePts, 100.0, Theme.CHARGE_SHARE_POINTS);
         check(shareUrl.startsWith(shareBase + "#v1="), "share URL uses hash fragment");
-        // No charge_share_url resource (the public repo does not ship the owner's host): Share is off, never a bare "#v1=" link
+        // The committed address is the GitHub Pages card, so every build has Share; an empty value still turns it off
+        String committed = new String(Files.readAllBytes(probe.resolve("res/raw/charge_share_url.txt")), StandardCharsets.UTF_8).trim();
+        eq("https://tcmean.github.io/zker-hub-link/charge-card/", committed);
+        check(ChargeShare.available(committed), "committed Share address turns Share on");
         check(ChargeShare.available(shareBase) && !ChargeShare.available("") && !ChargeShare.available("  \n") && !ChargeShare.available(null),
                 "Share needs a base URL");
         check(shareUrl.length() < 400, "compact single-QR URL length: " + shareUrl.length());

@@ -77,7 +77,7 @@ VIN, plate, location and account details first. Security problems go through pri
 ### Charging tracker
 - Tracks AC and DC charging sessions in the background: plug and battery state, voltage, current and power curves, peak power and
   energy, with a history list and an efficiency estimate when you enter the charger's kWh.
-- A Share QR code that shows a session summary on your phone (it needs a page address you set yourself, see below).
+- A Share QR code that shows a session summary on your phone (it opens the session page on GitHub Pages).
 
 ### Gear tones
 - A short tone on each gear change (P, R, N, D), shared or one per gear.
@@ -137,9 +137,9 @@ maintainer's key at `~/.android/zker-hub-link-debug.keystore` and refuses to bui
 The build reads an optional `tomtom.key=<your key>` from `app/keys.properties` (git-ignored). The app does not use the network
 yet, so the key has no effect today; it is reserved for the planned online speed limits.
 
-### Share QR host (optional)
-The charging Share QR needs a page URL. Copy `app/charge_share_url.example` to `app/res/raw/charge_share_url.txt`
-(git-ignored) and put your own address in it. Without that file the Share buttons are hidden.
+### Share QR address
+The charging Share QR opens the card page on GitHub Pages. The address is committed in
+`app/res/raw/charge_share_url.txt`; to use your own page, put its address there (an empty file hides the Share buttons).
 
 ### Build the APK
 ```bash

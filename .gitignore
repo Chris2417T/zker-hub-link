@@ -35,9 +35,6 @@ app/keys.properties
 tools/osm-limits/.cache/
 tools/speed-cameras/.cache/
 
-# Owner's private Share QR host (the app hides Share without it); copy app/charge_share_url.example to app/res/raw/charge_share_url.txt to enable
-app/res/raw/charge_share_url.txt
-
 # Private working files (also export-ignored in .gitattributes)
 /.dashboard-private/
 /.agents/

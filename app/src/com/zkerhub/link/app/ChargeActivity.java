@@ -69,7 +69,7 @@ public final class ChargeActivity extends Activity {
     private ChargeLog.Summary shown;
     private ChargeLog.Trace heavyFor;
     private ChargeShow.Heavy heavy;
-    /** False when the build has no charge_share_url resource: the Share QR and the history QR buttons stay hidden. */
+    /** False when the charge_share_url resource is missing or empty: the Share QR and the history QR buttons stay hidden. */
     private boolean shareOn;
     private FrameLayout qrOverlay;
     private QrView qrView;

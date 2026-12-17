@@ -142,8 +142,8 @@ public final class LayoutFitTests {
 
     private static void version() throws Exception {
         String props = new String(Files.readAllBytes(probeDir.resolve("version.properties")), StandardCharsets.UTF_8);
-        check(props.contains("versionName=0.21.7"), "version 0.21.7");
+        check(props.contains("versionName=0.21.8"), "version 0.21.8");
         String log = new String(Files.readAllBytes(probeDir.resolve("res/raw/changelog.txt")), StandardCharsets.UTF_8);
-        check(log.startsWith("## 0.21.7"), "the changelog's top is 0.21.7");
+        check(log.startsWith("## 0.21.8"), "the changelog's top is 0.21.8");
     }
 }

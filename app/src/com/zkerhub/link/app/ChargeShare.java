@@ -17,7 +17,7 @@ final class ChargeShare {
     private ChargeShare() {
     }
 
-    /** True when a base URL is set; a build without the charge_share_url resource (the public repo) has no Share. */
+    /** True when a base URL is set; an empty charge_share_url resource means no Share. */
     static boolean available(String baseUrl) {
         return baseUrl != null && !baseUrl.trim().isEmpty();
     }

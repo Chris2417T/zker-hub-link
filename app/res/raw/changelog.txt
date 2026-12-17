@@ -1,3 +1,7 @@
+## 0.21.8
+Changed
+- Share QR opens the page on GitHub; public builds have Share.
+
 ## 0.21.7
 Fixed
 - Sprint meter: the needle now keeps moving between speed readings in every state, so it no longer jumps and stops.

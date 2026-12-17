@@ -1270,9 +1270,19 @@ async function shareJpg() {
       `<i class="swatch-dot" style="background:${c.hex}"></i><span>${c.name}</span></button>`
     ).join('');
   }
-  // Default hero background: random pick from Singapore, Malaysia or Australia (10 landmarks each)
-  const countries = ['SG', 'MY', 'AU'];
-  setBgCountry(countries[Math.floor(Math.random() * countries.length)]);
+  // Hero background is off for now (owner, 17 Dec 2026): solid theme and its controls hidden. Set HERO_ENABLED to true to bring it back.
+  const HERO_ENABLED = false;
+  const heroSection = document.getElementById('bgCountryRow').parentElement;
+  if (HERO_ENABLED) {
+    // Default hero background: random pick from Singapore, Malaysia or Australia (10 landmarks each)
+    const countries = ['SG', 'MY', 'AU'];
+    setBgCountry(countries[Math.floor(Math.random() * countries.length)]);
+  } else {
+    heroSection.style.display = 'none';
+    const gap = heroSection.previousElementSibling;
+    if (gap && gap.classList.contains('divider')) gap.style.display = 'none';
+    setBgCountry('NONE');
+  }
 
   const hash = window.location.hash || '';
   const match = hash.match(/v1=([A-Za-z0-9\-_]+)/);
