@@ -1,0 +1,20 @@
+name: Make signing key
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  key:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - name: Generate keystore
+        env: { PASS: '${{ secrets.ZKER_KEYSTORE_PASS }}' }
+        run: |
+          if [ ${#PASS} -lt 12 ]; then echo "Set secret ZKER_KEYSTORE_PASS (12+ characters) first." >&2; exit 1; fi
+          keytool -genkeypair -keystore zker.keystore -alias zker -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass "$PASS" -keypass "$PASS" -dname "CN=Zker Hub Link personal build"
+          base64 -w0 zker.keystore > keystore-base64.txt
+          rm zker.keystore
+      - uses: actions/upload-artifact@v4
+        with: { name: signing-key-SAVE-THEN-DELETE, path: keystore-base64.txt, retention-days: 1 }
