@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -25,15 +25,28 @@ jobs:
           ZKER_KEYSTORE: ${{ runner.temp }}/zker.keystore
           ZKER_KEYSTORE_PASS: ${{ secrets.ZKER_KEYSTORE_PASS }}
         run: bash app/build.sh
-      - name: Show checksum
-        run: cat app/build/build-info.json
+      - name: Pick the signed APK
+        id: apk
+        run: |
+          f=$(ls -t app/build/zker-hub-link-*-debug.apk | head -n1)
+          echo "file=$f" >> "$GITHUB_OUTPUT"
+          echo "name=$(basename "$f" .apk)" >> "$GITHUB_OUTPUT"
+          echo "sha=$(sha256sum "$f" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          cat app/build/build-info.json
       - uses: actions/upload-artifact@v4
         with:
           name: zker-hub-link-apk
           path: |
-            app/build/*.apk
+            ${{ steps.apk.outputs.file }}
             app/build/build-info.json
           retention-days: 30
+      - name: Publish download page
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK: ${{ steps.apk.outputs.file }}
+          NAME: ${{ steps.apk.outputs.name }}
+          SHA: ${{ steps.apk.outputs.sha }}
+        run: gh release create "$NAME-run${{ github.run_number }}" "$APK" --title "$NAME" --notes "SHA-256 $SHA" --latest
       - name: Remove key from runner
         if: always()
         run: rm -f "$RUNNER_TEMP/zker.keystore"
