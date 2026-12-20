@@ -1,6 +1,11 @@
 name: Build APK
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Put the APK on the download page'
+        type: boolean
+        default: false
   push:
     branches: [main]
 permissions:
@@ -10,6 +15,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Apply my changes (patches folder)
+        run: |
+          for f in patches/*.b64; do
+            [ -e "$f" ] || continue
+            base64 -d "$f" | gunzip > "$RUNNER_TEMP/change.patch"
+            git apply --whitespace=nowarn "$RUNNER_TEMP/change.patch"
+            echo "applied $f"
+          done
+          git status --short
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '21' }
       - uses: android-actions/setup-android@v3
@@ -41,6 +55,7 @@ jobs:
             app/build/build-info.json
           retention-days: 30
       - name: Publish download page
+        if: github.event_name == 'workflow_dispatch' && inputs.publish
         env:
           GH_TOKEN: ${{ github.token }}
           APK: ${{ steps.apk.outputs.file }}
