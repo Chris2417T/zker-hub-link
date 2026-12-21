@@ -714,7 +714,7 @@ public final class FitTests {
             eq(room, c[0] + c[1] + c[2]);
         }
         // The car window keeps the designed side columns, and the narrow window gives way
-        eq(list(560, 352, 640), list(PageGeometry.wizard(1600)));
+        eq(list(360, 812, 380), list(PageGeometry.wizard(1600)));
         check(PageGeometry.wizard(1000)[PageGeometry.WIZ_PREVIEW] < Theme.WIZ_PREVIEW_DP, "a narrow window narrows the preview first");
     }
 

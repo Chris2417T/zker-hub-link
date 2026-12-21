@@ -23,7 +23,12 @@ final class ChargeStatus {
     ChargeStatus(Context context) {
         this.context = context;
         this.dir = new File(context.getFilesDir(), "charge");
-        this.log = new ChargeLog(dir, new ChargeStore.Prefs(context));
+        ChargeStore.Prefs prefs = new ChargeStore.Prefs(context);
+        prefs.clearLegacyRecord();
+        this.log = new ChargeLog(dir, prefs);
+        if (AppBuild.DEBUG) {
+            DebugChargeSamples.seedIfNeeded(dir, log);
+        }
         this.cache = new ChargeLog.TraceCache(log);
     }
 
@@ -36,9 +41,9 @@ final class ChargeStatus {
         return dir;
     }
 
-    /** The title and text of the service's status record (C19), or null when none or stale (the service is gone). */
+    /** The title and text of the service's in-memory status record (F1), or null when none or stale (the service is gone). */
     String[] note() {
-        return ChargeRecord.live(new ChargeStore.Prefs(context).record(), SystemClock.elapsedRealtime(), ChargeRecord.boot(context));
+        return ChargeRecord.live(ChargeLive.record(), SystemClock.elapsedRealtime(), ChargeRecord.boot(context));
     }
 
     /** The figures typed for sessions that have no summary yet. */

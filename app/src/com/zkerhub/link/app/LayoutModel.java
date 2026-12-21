@@ -22,6 +22,19 @@ final class LayoutModel {
         Map<String, ?> read();
 
         void write(Map<String, Object> changes);
+
+        /** Stages drag changes in memory during a continuous drag (F4); default delegates to {@link #write} for unbuffered test stores. */
+        default void stage(Map<String, Object> changes) {
+            write(changes);
+        }
+
+        /** Commits any staged drag changes in one edit; default is a no-op for unbuffered test stores. */
+        default void commit() {
+        }
+
+        /** Discards staged drag changes without writing; default is a no-op for unbuffered test stores. */
+        default void cancel() {
+        }
     }
 
     /**
@@ -136,8 +149,11 @@ final class LayoutModel {
         sync();
     }
 
-    /** The page is left: the HUD goes back to the car's mode, with one glide; "Undo align" is gone. */
+    /** The page is left: any in-progress drag is committed, the HUD goes back to the car's mode, and "Undo align" is gone. */
     void close() {
+        if (part != Part.NONE) {
+            up();
+        }
         modes.edit(null);
         part = Part.NONE;
         aligned = null;
@@ -492,7 +508,7 @@ final class LayoutModel {
             // A dragged sign is a custom place: a chosen place is cleared first, each mode keeping what it shows (S154c P3)
             Map<String, Object> writes = HudPlaces.release(m, HudPlaces.size(m));
             writes.putAll(HudPlaces.set(owner, b[0], b[1]));
-            store.write(writes);
+            store.stage(writes);
             at.x = b[0];
             at.y = b[1];
             return;
@@ -501,24 +517,24 @@ final class LayoutModel {
             // The arrow goes where the finger holds it; the pair is matched, cut to the area and moved off the car's boxes as the switches say
             int side = part == Part.ARROW_LEFT ? HudArrows.LEFT : HudArrows.RIGHT;
             int left = Math.round(x - gripX);
-            store.write(HudArrows.drag(m, owner, side, HudArrows.insetOf(m, side, left), Math.round(y - gripY)));
+            store.stage(HudArrows.drag(m, owner, side, HudArrows.insetOf(m, side, left), Math.round(y - gripY)));
             return;
         }
         if (part == Part.BAND_LEFT || part == Part.BAND_RIGHT) {
             // A band moves along its edge only: its position follows the finger on that axis and nothing else is written
             int look = SignalLook.look(m);
             float along = SignalLook.horizontal(look) ? x - gripX : y - gripY;
-            store.write(SignalLook.moveWrites(m, part == Part.BAND_LEFT ? SignalLook.LEFT : SignalLook.RIGHT, SignalLook.positionOf(area(), look, along)));
+            store.stage(SignalLook.moveWrites(m, part == Part.BAND_LEFT ? SignalLook.LEFT : SignalLook.RIGHT, SignalLook.positionOf(area(), look, along)));
             return;
         }
         if (part == Part.POWER) {
             // The bar goes where the finger holds it, cut to the area and moved off the car's boxes for the mode
-            store.write(PowerHud.drag(m, owner, Math.round(x - gripX), Math.round(y - gripY)));
+            store.stage(PowerHud.drag(m, owner, Math.round(x - gripX), Math.round(y - gripY)));
             return;
         }
         if (part == Part.SPRINT) {
             // The meter goes where the finger holds it, cut to the area and moved the least that clears the sign (H10)
-            store.write(SprintHud.drag(m, owner, Math.round(x - gripX), Math.round(y - gripY)));
+            store.stage(SprintHud.drag(m, owner, Math.round(x - gripX), Math.round(y - gripY)));
             return;
         }
         if (!fixed) {
@@ -534,7 +550,7 @@ final class LayoutModel {
                 }
             }
             if (!fix.isEmpty()) {
-                store.write(fix);
+                store.stage(fix);
             }
         }
         m = store.read();
@@ -549,7 +565,7 @@ final class LayoutModel {
         int span = s % 2 == 0 ? Theme.HUD_WIDTH_PX : Theme.HUD_HEIGHT_PX;
         float inset = s < 2 ? at : span - at;
         int rounded = Math.round(inset / Theme.HUD_INSET_STEP) * Theme.HUD_INSET_STEP;
-        store.write(HudPlaces.sideWrites(m, s, rounded));
+        store.stage(HudPlaces.sideWrites(m, s, rounded));
     }
 
     /** The finger lifts or the touch is cancelled: one entry when something ended up different, else null. */
@@ -569,7 +585,7 @@ final class LayoutModel {
                 for (String k : dragKeys) {
                     back.put(k, before.get(k));
                 }
-                store.write(back);
+                store.stage(back);
             }
         } else if (was == Part.BAND_LEFT || was == Part.BAND_RIGHT) {
             // Compared by value: a position moved out and back is 0 again, and no key left stored differs from none
@@ -580,7 +596,7 @@ final class LayoutModel {
                 for (String k : dragKeys) {
                     back.put(k, before.get(k));
                 }
-                store.write(back);
+                store.stage(back);
             }
         } else if (was == Part.POWER) {
             changed = !java.util.Arrays.equals(powerBefore, power());
@@ -590,7 +606,7 @@ final class LayoutModel {
                 for (String k : dragKeys) {
                     back.put(k, before.get(k));
                 }
-                store.write(back);
+                store.stage(back);
             }
         } else if (was == Part.SPRINT) {
             changed = !java.util.Arrays.equals(sprintBefore, sprint());
@@ -600,7 +616,7 @@ final class LayoutModel {
                 for (String k : dragKeys) {
                     back.put(k, before.get(k));
                 }
-                store.write(back);
+                store.stage(back);
             }
         } else if (was == Part.SIGN) {
             int[] now = HudPlaces.place(m, owner);
@@ -611,7 +627,7 @@ final class LayoutModel {
                 for (String k : dragKeys) {
                     back.put(k, before.get(k));
                 }
-                store.write(back);
+                store.stage(back);
             }
         } else {
             String key = dragKeys[0];
@@ -624,9 +640,10 @@ final class LayoutModel {
                 for (String k : dragKeys) {
                     back.put(k, before.get(k));
                 }
-                store.write(back);
+                store.stage(back);
             }
         }
+        store.commit();
         if (!changed) {
             return null;
         }

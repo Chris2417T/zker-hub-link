@@ -213,8 +213,10 @@ final class PowerMeters {
             both = look.show == PowerBar.SHOW_BOTH;
             a = accel > 0 && look.show != PowerBar.SHOW_REGEN ? Math.min(1, accel) : 0;
             rg = regen > 0 && look.show != PowerBar.SHOW_ACCEL ? Math.min(1, regen) : 0;
-            sideA = both ? a > 0 || rg <= 0 : look.show == PowerBar.SHOW_ACCEL;
-            mag = a > 0 ? a : rg;
+            boolean aReal = a >= Theme.POWER_ZERO_SHARE;
+            boolean rgReal = rg >= Theme.POWER_ZERO_SHARE;
+            sideA = both ? (aReal || (!rgReal && (a > 0 || rg <= 0))) : look.show == PowerBar.SHOW_ACCEL;
+            mag = sideA ? a : rg;
             zt = both ? Theme.POWER_M_ZERO_AT : 0;
             t = both ? Theme.POWER_M_ZERO_AT + Theme.POWER_M_ZERO_AT * (sideA ? a : -rg) : mag;
             glowK = sideA ? glowOf(look, a, rise) : 0;

@@ -7,6 +7,7 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.text.Editable;
 import android.text.SpannableString;
 import android.text.TextWatcher;
@@ -40,6 +41,8 @@ public final class ChargeActivity extends Activity {
     private ChargeStatus status;
     private ChargeLog log;
     private boolean night;
+    private float createDensity;
+    private int createDensityDpi;
     private float builtDensity;
     private float builtFont;
     private int tab;
@@ -58,6 +61,8 @@ public final class ChargeActivity extends Activity {
     private LinearLayout leftCard;
     private LinearLayout paneBox;
     private LinearLayout strip;
+    /** Elapsed time of the last live-start ask from this page while charging with no hold; 0 when none pending. */
+    private long liveAskedAt;
     /** The session that was live when the page last looked: it stays on show, stale, until it has a summary (O9). */
     private long heldStart;
     /** The live session the page saw and has not yet seen end; cleared when the page pauses, so an end during a pause plays no glow (attack 35). */
@@ -78,6 +83,9 @@ public final class ChargeActivity extends Activity {
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+        createDensity = dm.density;
+        createDensityDpi = dm.densityDpi;
         shareOn = ChargeShare.available(shareBaseUrl());
         app = new AppPrefs(this);
         prefs = new ChargeStore.Prefs(this);
@@ -296,17 +304,18 @@ public final class ChargeActivity extends Activity {
         histAt.gravity = Theme.GRAVITY_TOP;
         top.addView(history, histAt);
         top.addView(new View(this), new LinearLayout.LayoutParams(0, 0, 1));
-        top.addView(Ui.button(this, ChargeSettings.BUTTON, false, new Runnable() {
+        TextView settingsBtn = Ui.button(this, ChargeSettings.BUTTON, false, new Runnable() {
             @Override
             public void run() {
                 app.setSettingsPage(SettingsPages.CHARGING);
                 startActivity(new Intent(ChargeActivity.this, SettingsActivity.class));
             }
-        }));
+        });
+        top.addView(settingsBtn);
         int tabH = Ui.dp(this, UiSize.tabHeightDp(Ui.sizeIndex(this)));
         FrameLayout bar = new FrameLayout(this);
         bar.addView(top, new FrameLayout.LayoutParams(-1, tabH));
-        final TabLine tabLine = new TabLine(this, tabViews);
+        final TabLine tabLine = new TabLine(this, tabViews, title, settingsBtn);
         bar.addView(tabLine, new FrameLayout.LayoutParams(-1, tabH));
         bar.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
             @Override
@@ -451,7 +460,7 @@ public final class ChargeActivity extends Activity {
         return ChargeTrip.sizeInUse(prefs);
     }
 
-    /** Asks the service to track, only when this screen's own read says the car is plugged in (C16). */
+    /** Asks the service to track when the user taps Start tracking, only when this screen's own read says the car is plugged in (C16). */
     private void startTracking() {
         // Like the other callers (C16): the service is asked for only when this screen's own read says the car is plugged in
         if (ChargeReader.plugged(CarFeed.sensors())) {
@@ -469,6 +478,19 @@ public final class ChargeActivity extends Activity {
         long wall = System.currentTimeMillis();
         String[] note = status.note();
         ChargeLog.Trace fresh = ChargeSessions.live(log, status.cache(), status.dir(), wall);
+        if (fresh != null) {
+            liveAskedAt = 0;
+            if (fresh.start != heldStart) {
+                selected = 0;
+                snapNext = true;
+            }
+        } else if (ChargeText.canAutoStart(prefs.enabled(), prefs.holdWall(), note, fresh, OpenStart.exited())) {
+            long now = SystemClock.elapsedRealtime();
+            if ((liveAskedAt == 0 || now - liveAskedAt >= Theme.CHARGE_CHECK_MS) && ChargeReader.chargingNow(CarFeed.sensors())) {
+                liveAskedAt = now;
+                ChargeService.start(ChargeActivity.this, ChargeTracker.OPEN);
+            }
+        }
         ChargeShow.Choice ch = ChargeShow.choose(fresh, heldStart, selected, log.summaries(), new ChargeShow.Traces() {
             @Override
             public ChargeLog.Trace of(long start) {
@@ -487,7 +509,7 @@ public final class ChargeActivity extends Activity {
         ChargeTrip.takeCapacity(prefs);   // until the car has given one good size (CP32)
         face = ChargeShow.of(ch, shown, heavy, wall, todayCapacity(), ChargeTrip.sourceInUse(prefs), prefs.carCapacityRaw(), java.util.TimeZone.getDefault());
         followEnd(face);
-        side.apply(face, ChargeText.canStart(prefs.enabled(), prefs.holdWall(), note), ChargeText.cardLine(prefs.enabled(), prefs.holdWall(), note, null));
+        side.apply(face, ChargeText.canStart(prefs.enabled(), prefs.holdWall(), note), ChargeText.cardLine(prefs.enabled(), prefs.holdWall(), prefs.holdReason(), note, null));
         if (face.charger) {
             side.box(typed.chargerBox(face.chargerText));
         }
@@ -821,6 +843,7 @@ public final class ChargeActivity extends Activity {
     @Override
     public void onConfigurationChanged(android.content.res.Configuration config) {
         super.onConfigurationChanged(config);
+        RailWindow.restoreDensity(getResources(), createDensity, createDensityDpi);
         applyTheme();
         build();
     }

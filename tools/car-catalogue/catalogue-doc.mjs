@@ -115,7 +115,7 @@ const isId = name => /(^|_)FUNC_|^SENSOR_TYPE_|_INFO_|^FLT_INFO|^CONFIG_INFO/.te
 const shortClass = c => c.replace(/^com\.ecarx\.xui\.adaptapi\./, '');
 const leaf = c => c.split('.').pop();
 const plain = name => name.replace(/^.*?(FUNC|SENSOR_TYPE|INFO)_/, '').replace(/_/g, ' ').toLowerCase();
-const cell = s => String(s).replace(/\|/g, '\\|');
+const cell = s => String(s).replace(/\\/g, '\\\\').replace(/\|/g, '\\|');
 
 // Readings (IDs) per class, and value constants per class
 const idClasses = [];

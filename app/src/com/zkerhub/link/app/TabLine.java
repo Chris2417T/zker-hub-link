@@ -15,33 +15,53 @@ import java.util.List;
  */
 final class TabLine extends View {
     private final List<? extends View> tabs;
+    private final View after;
+    private final View before;
     private final Paint paint = new Paint();
     private final int thick;
+    private final int gap;
 
     TabLine(Context context, List<? extends View> tabs) {
+        this(context, tabs, null, null);
+    }
+
+    TabLine(Context context, List<? extends View> tabs, View after, View before) {
         super(context);
         this.tabs = tabs;
+        this.after = after;
+        this.before = before;
         thick = Ui.dp(context, Theme.FOLDER_BORDER_DP);
+        gap = Ui.dp(context, Theme.TARGET_GAP_DP);
     }
 
     /** The spans the line covers, as pairs of left and right, for tabs at {@code lefts} and {@code rights} with the open one at {@code open} (-1 for none). */
     static int[] spans(int[] lefts, int[] rights, int open) {
+        if (lefts.length == 0) {
+            return new int[0];
+        }
+        return spans(lefts, rights, open, lefts[0], rights[rights.length - 1]);
+    }
+
+    /** As {@link #spans(int[], int[], int)}, extending the line from {@code lineLeft} to {@code lineRight} while keeping the gap under the open tab. */
+    static int[] spans(int[] lefts, int[] rights, int open, int lineLeft, int lineRight) {
         int n = lefts.length;
         if (n == 0) {
             return new int[0];
         }
+        int start = Math.min(lineLeft, lefts[0]);
+        int end = Math.max(lineRight, rights[n - 1]);
         if (open < 0 || open >= n) {
-            return new int[] {lefts[0], rights[n - 1]};
+            return new int[] {start, end};
         }
         int[] out = new int[4];
         int k = 0;
-        if (open > 0) {
-            out[k++] = lefts[0];
+        if (start < lefts[open]) {
+            out[k++] = start;
             out[k++] = lefts[open];
         }
-        if (open < n - 1) {
+        if (rights[open] < end) {
             out[k++] = rights[open];
-            out[k++] = rights[n - 1];
+            out[k++] = end;
         }
         return Arrays.copyOf(out, k);
     }
@@ -65,8 +85,10 @@ final class TabLine extends View {
                 open = i;
             }
         }
+        int lineLeft = after != null && after.getVisibility() == View.VISIBLE ? after.getRight() + gap : lefts[0];
+        int lineRight = before != null && before.getVisibility() == View.VISIBLE ? before.getLeft() - gap : (before != null ? getWidth() : rights[n - 1]);
         paint.setColor(Theme.folderLine);
-        int[] spans = spans(lefts, rights, open);
+        int[] spans = spans(lefts, rights, open, lineLeft, lineRight);
         for (int i = 0; i + 1 < spans.length; i += 2) {
             canvas.drawRect(spans[i], bottom - thick, spans[i + 1], bottom, paint);
         }

@@ -297,7 +297,7 @@ public final class PadLiveTests {
         SourcePins p = pins();
         // Every write of the control calls the card's push in the same call: no timer, no post, no next frame
         String listener = p.body("HudPosition", "public void changed()", 1);
-        eq("{if(pad.onHud()){push(HudModes.Move.NONE);HudPosition.this.moved.run();}}", listener);
+        eq("{if(pad.onHud()){push(HudModes.Move.NONE);HudPosition.this.moved.run();}else{DriveService.refreshScreenPosition();}}", listener);
         String push = p.body("HudPosition", "private void push(HudModes.Move move)", 1);
         String layout = p.body("LayoutPage", "private void push()", 1);
         for (String call : new String[] {"HudWindow.layout(", "HudWindow.arrowsLayout(", "HudWindow.looksLayout(", "HudWindow.powerLayout("}) {
@@ -337,7 +337,7 @@ public final class PadLiveTests {
         fails("a refresh that does not redraw", () -> check(watch.replace("else{sync(HudModes.Move.NONE);}", "").contains("else{sync(HudModes.Move.NONE);}"), "no redraw"));
         fails("a demo that replaces the card's window", () -> check(p.flat("TurnSignalsPage").replace("position.window().isOpen()", "false").contains("position.window().isOpen()"), "replaced"));
         // Plants
-        fails("a card that does not push", () -> eq("{if(pad.onHud()){push(HudModes.Move.NONE);HudPosition.this.moved.run();}}", listener.replace("push(HudModes.Move.NONE);", "")));
+        fails("a card that does not push", () -> eq("{if(pad.onHud()){push(HudModes.Move.NONE);HudPosition.this.moved.run();}else{DriveService.refreshScreenPosition();}}", listener.replace("push(HudModes.Move.NONE);", "")));
         fails("a push without the drive's layout", () -> check(push.replace("HudWindow.layout(", "").contains("HudWindow.layout("), "no layout call"));
         fails("a push on the next frame", () -> check(!(code + "Anim.after(").contains("Anim.after("), "deferred"));
         fails("a push without the power bar", () -> check(push.replace("HudWindow.powerLayout(", "").contains("HudWindow.powerLayout("), "no power call"));

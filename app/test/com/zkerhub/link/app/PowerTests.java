@@ -1683,28 +1683,83 @@ public final class PowerTests {
         }
         String[][][] scripts = {press, hold, lift, clean};
         String[] names = {"press", "hold", "lift", "clean"};
-        int sideChanges = 0;
         int cases = 0;
         for (int sc = 0; sc < scripts.length; sc++) {
             for (int show : new int[] {PowerBar.SHOW_BOTH, PowerBar.SHOW_ACCEL, PowerBar.SHOW_REGEN}) {
                 for (int smooth = 0; smooth < Theme.POWER_SMOOTH_MS.length; smooth++) {
-                    String at = names[sc] + " show " + show + " smoothing " + smooth;
                     int[] old = glideRun(scripts[sc], show, smooth, false);
                     int[] now = glideRun(scripts[sc], show, smooth, true);
                     eq(0, old[0]);
+                    eq(0, now[0]);   // seamless signed glide: zero discontinuous drops to 0 at any poll
                     eq(0, now[1]);
-                    sideChanges += now[0];
                     cases++;
                 }
             }
         }
-        // a clean switch of the drawn side still starts the new side from 0 (Show both: the 60 % acceleration, then regeneration alone)
-        check(sideChanges > 0, "the cases hold a clean side switch that starts from 0: " + sideChanges);
-        int[] clean0 = glideRun(clean, PowerBar.SHOW_BOTH, 0, true);
-        eq(1, clean0[0]);
-        eq(0, glideRun(clean, PowerBar.SHOW_BOTH, 0, false)[0]);
-        // a pedal press from regen is one change of side (regeneration drawn, then acceleration), then none while both are above 0
-        eq(1, glideRun(press, PowerBar.SHOW_BOTH, 0, true)[0]);
+        // Seamless signed zero-crossing at 60 fps: +60% -> -100% -> +60% crosses 0 smoothly with zero jump and zero reversal
+        for (int smooth = 0; smooth < Theme.POWER_SMOOTH_MS.length; smooth++) {
+            final Clock clk = new Clock();
+            final PowerGlide g = new PowerGlide(clk, new PowerGlide.Loop() {
+                @Override
+                public void start() {
+                }
+
+                @Override
+                public void stop() {
+                }
+            });
+            g.oneSide(true);
+            g.show(PowerBar.SHOW_BOTH);
+            Car car = new Car();
+            car.accel = "60";
+            car.flow = "0";
+            PowerFeed feed = new PowerFeed(car, new Ticks(), clk, new PowerFeed.Listener() {
+                @Override
+                public void onPower(double a, double r) {
+                    g.to(a, r);
+                }
+
+                @Override
+                public void onStop() {
+                    g.stop();
+                }
+            });
+            feed.look(PowerBar.look(stored(SettingsCodec.POWER_REGEN_EST, 0, SettingsCodec.POWER_SMOOTH, smooth, SettingsCodec.POWER_REGEN_LEN, 100)));
+            feed.start();
+            double prev = g.accel() - g.regen();
+            boolean crossedDown = false;
+            boolean crossedUp = false;
+            for (int ms = 16; ms <= 3200; ms += 16) {
+                clk.t = ms;
+                if (ms >= 400 && ms < 1800) {
+                    car.accel = "0";
+                    car.flow = REGEN;
+                } else if (ms >= 1800) {
+                    car.accel = "60";
+                    car.flow = "0";
+                }
+                if (ms % 200 < 16) {
+                    feed.poll();
+                }
+                g.frame();
+                double net = g.accel() - g.regen();
+                check(Math.abs(net - prev) < 0.12, "no frame jump at smooth " + smooth + " ms=" + ms + ": " + prev + " -> " + net);
+                if (ms >= 424 && ms < 1800) {
+                    check(net <= prev + 1e-9, "monotonic down across 0 at smooth " + smooth + " ms=" + ms);
+                }
+                if (ms >= 1824) {
+                    check(net >= prev - 1e-9, "monotonic up across 0 at smooth " + smooth + " ms=" + ms);
+                }
+                if (prev > 0 && net <= 0) {
+                    crossedDown = true;
+                }
+                if (ms >= 1800 && prev < 0 && net >= 0) {
+                    crossedUp = true;
+                }
+                prev = net;
+            }
+            check(crossedDown && crossedUp, "crossed 0 seamlessly both ways at smooth " + smooth);
+        }
         eq(36, cases);
     }
 
@@ -2132,7 +2187,7 @@ public final class PowerTests {
                 "the bar after the arrows, the sides found first so one within reach outside the bar's box keeps the touch");
         check(model.contains("if(inBox||near&&best==Part.NONE){returnPart.POWER;}"), "inside its box the bar wins over a side; outside it a side within reach does");
         check(flat(code("LayoutPage")).contains("Theme.POWER_NO_ROOM_NOTE") && flat(code("Theme")).contains("POWER_NO_ROOM_NOTE=\"Noroomforthepowerbarhere\""), "the Layout page says when the mode has no room");
-        check(model.contains("store.write(PowerHud.drag(m,owner,Math.round(x-gripX),Math.round(y-gripY)));"), "a drag writes the clamped place");
+        check(model.contains("store.stage(PowerHud.drag(m,owner,Math.round(x-gripX),Math.round(y-gripY)));"), "a drag stages the clamped place");
         check(model.contains("w.putAll(PowerHud.reset(m,mode));"), "Reset area puts the edited mode's bar back");
         // The Settings page is added to the nav and opens its builder
         String act = flat(code("SettingsActivity"));

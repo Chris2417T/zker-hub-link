@@ -119,6 +119,8 @@ public final class SpeedLimitActivity extends Activity {
     private int laidW;
     private int laidColumns;
     private int laidH;
+    private float createDensity;
+    private int createDensityDpi;
     private float laidDensity;
     private float laidFont;
     /** What's new is waiting for the first parked open after an update, and is showing now. */
@@ -134,6 +136,9 @@ public final class SpeedLimitActivity extends Activity {
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+        createDensity = dm.density;
+        createDensityDpi = dm.densityDpi;
         recreated = !OpenStart.cameToFront(saved != null, screenShown);
         screenShown = true;
         if (saved == null) {
@@ -296,6 +301,7 @@ public final class SpeedLimitActivity extends Activity {
     }
 
     private void logMetrics(String event) {
+        RailWindow.restoreDensity(getResources(), createDensity, createDensityDpi);
         MetricsLog.add("Home", event, density(), fontScale(), windowDp(), heightDp(), getResources().getConfiguration().uiMode);
     }
 
@@ -1029,7 +1035,7 @@ public final class SpeedLimitActivity extends Activity {
         ChargeLog.Trace lastTrace = chargeStatus.lastTrace(lastCharge);
         String[] note = chargeStatus.note();
         if (!chargeBig) {
-            show(chargeLine, ChargeText.cardLine(charge.enabled(), charge.holdWall(), note, lastCharge));
+            show(chargeLine, ChargeText.cardLine(charge.enabled(), charge.holdWall(), charge.holdReason(), note, lastCharge));
             String detail = ChargeText.cardDetail(lastCharge, lastTrace, java.util.TimeZone.getDefault());
             show(chargeDetail, detail);
             int detailVis = detail.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE;
@@ -1041,7 +1047,7 @@ public final class SpeedLimitActivity extends Activity {
         if (lastCharge == null) {
             return;
         }
-        String line = HomeCards.statusLine(charge.enabled(), charge.holdWall(), note);
+        String line = HomeCards.statusLine(charge.enabled(), charge.holdWall(), charge.holdReason(), note);
         show(chargeLine, line);
         int lineVis = line.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE;
         if (chargeLine.getVisibility() != lineVis) {

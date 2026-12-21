@@ -324,9 +324,10 @@ final class MapView extends View {
         invalidate();
     }
 
-    /** Moves the view to a map point, keeping the zoom. */
+    /** Moves the view to a map point, zooming in if the map is currently zoomed out wider than the car focus radius. */
     void centreOn(double x, double y) {
-        viewport.centreOn(x, y);
+        viewport.centreOnOrZoom(x, y, Theme.MAP_OPEN_ME_RADIUS_M);
+        syncGrey();
         invalidate();
     }
 

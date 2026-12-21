@@ -161,6 +161,12 @@ public final class SprintOverlayTests {
             o = new SprintOverlay(r.s, h, r.w, D);
         }
 
+        /** Seeds the rectangular Panel shape so Panel-specific resize/gripLeft tests exercise it. */
+        Rig panel() {
+            SprintSize.write(h.store, 849, SprintSize.medium());
+            return this;
+        }
+
         String arm(SprintMeasure m) {
             return o.arm(m, SprintMeasure.SPLIT_AUTO, false, false, back);
         }
@@ -396,8 +402,8 @@ public final class SprintOverlayTests {
         Rig g = new Rig();
         g.arm(kmh(100));
         int[] box = g.o.box();
-        eq(Math.round(Theme.SPRINT_PRESET_MEDIUM_DP[0] * D), box[2]);
-        eq(Math.round(Theme.SPRINT_PRESET_MEDIUM_DP[1] * D), box[3]);
+        eq(Math.round(Theme.SPRINT_POD_DEFAULT_DP * D), box[2]);
+        eq(Math.round(Theme.SPRINT_POD_DEFAULT_DP * D), box[3]);
         eq(Arrays.toString(box), Arrays.toString(g.h.lastPlace));
         g.o.release();
     }
@@ -421,7 +427,7 @@ public final class SprintOverlayTests {
     // ---- V6 to V15: the panel's own touch
 
     private static void v6() {
-        Rig g = new Rig().armed(kmh(100));
+        Rig g = new Rig().panel().armed(kmh(100));
         int[] grip = g.o.layout().gripLeft;
         int[] at = g.panelPoint(grip, 0.5f, 0.5f);
         g.o.touchDown(0, at[0], at[1]);
@@ -485,7 +491,7 @@ public final class SprintOverlayTests {
         eq(568, SprintGesture.stepTo(576, 568, 416, 1120));
         eq(416, SprintGesture.stepTo(424, 100, 416, 1120));
         eq(1120, SprintGesture.stepTo(1112, 5000, 416, 1120));
-        Rig g = new Rig().armed(kmh(100));
+        Rig g = new Rig().panel().armed(kmh(100));
         int[] b0 = g.o.box();
         int[] at = g.panelPoint(g.o.layout().gripLeft, 0.5f, 0.5f);
         g.o.touchDown(0, at[0], at[1]);
@@ -539,7 +545,7 @@ public final class SprintOverlayTests {
     }
 
     private static void v12() {
-        Rig g = new Rig().armed(kmh(100));
+        Rig g = new Rig().panel().armed(kmh(100));
         int[] b0 = g.o.box();
         int[] at = g.panelPoint(g.o.layout().meter, 0.5f, 0.5f);
         g.o.touchDown(0, at[0], at[1]);
@@ -561,7 +567,7 @@ public final class SprintOverlayTests {
     }
 
     private static void v13() {
-        Rig g = new Rig().armed(kmh(100));
+        Rig g = new Rig().panel().armed(kmh(100));
         int[] grip = g.panelPoint(g.o.layout().gripLeft, 0.5f, 0.5f);
         int before = g.h.places;
         g.o.touchDown(0, grip[0], grip[1]);
@@ -577,7 +583,7 @@ public final class SprintOverlayTests {
     private static void v14() throws Exception {
         String gesture = code("SprintGesture") + code("SprintOverlay");
         check(!gesture.contains("Gear") && !gesture.contains("gear(") && !gesture.contains("kmh") && !gesture.contains("lastKmh"), "no gear or speed gate");
-        Rig g = new Rig().running(kmh(200), 160);
+        Rig g = new Rig().panel().running(kmh(200), 160);
         g.r.shift.set(Event.Gear.P);
         int[] grip = g.panelPoint(g.o.layout().gripLeft, 0.5f, 0.5f);
         g.o.touchDown(0, grip[0], grip[1]);
@@ -586,7 +592,7 @@ public final class SprintOverlayTests {
         check(g.h.places >= 2, "a resize in P while Running");
         // the same reads with and without 200 resize steps
         Rig a = new Rig().armed(kmh(100));
-        Rig b = new Rig().armed(kmh(100));
+        Rig b = new Rig().panel().armed(kmh(100));
         a.r.w.car = SprintFeedTests.launch(a.r.w.now + 100, 140);
         b.r.w.car = SprintFeedTests.launch(b.r.w.now + 100, 140);
         int[] at = b.panelPoint(b.o.layout().gripLeft, 0.5f, 0.5f);
@@ -615,7 +621,7 @@ public final class SprintOverlayTests {
 
     private static void v15() {
         Rig g = new Rig().running(kmh(200), 160);
-        int[] grip = g.panelPoint(g.o.layout().gripLeft, 0.5f, 0.5f);
+        int[] grip = g.panelPoint(g.o.layout().gripRight, 0.5f, 0.5f);
         g.o.touchDown(0, grip[0], grip[1]);
         g.o.touchMove(0, grip[0] - 50 * D, grip[1]);
         g.h.area = new int[] {2400, 1046, 0, 0};
@@ -924,7 +930,7 @@ public final class SprintOverlayTests {
         viewTap(new SprintTouch(f.o), f, f.o.layout().again, 0.5f, 0.5f);
         eq(SprintRun.WAITING, f.r.s.run().state());
         // a handle: a drag from its centre resizes
-        Rig h = new Rig();
+        Rig h = new Rig().panel();
         h.h.area = new int[] {2400 - left, 1274 - top, left, top};
         h.armed(kmh(100));
         int[] at = h.panelPoint(h.o.layout().gripLeft, 0.5f, 0.5f);
@@ -945,7 +951,7 @@ public final class SprintOverlayTests {
 
     private static void sp26c() throws Exception {
         // the window follows the finger, so the finger's point in the view does not change while its raw point does
-        Rig g = new Rig().armed(kmh(100));
+        Rig g = new Rig().panel().armed(kmh(100));
         int[] b0 = g.o.box();
         int[] grip = g.panelPoint(g.o.layout().gripLeft, 0.5f, 0.5f);
         SprintTouch t = new SprintTouch(g.o);
@@ -1102,7 +1108,7 @@ public final class SprintOverlayTests {
     }
 
     private static void v22() {
-        Rig g = new Rig().armed(kmh(100));
+        Rig g = new Rig().panel().armed(kmh(100));
         int[] grip = g.panelPoint(g.o.layout().gripLeft, 0.5f, 0.5f);
         g.o.touchDown(0, grip[0], grip[1]);
         g.o.touchMove(0, grip[0] - 150 * D, grip[1]);

@@ -31,11 +31,10 @@ safety section in the root README).
 Needs JDK 21 (`JAVA_HOME`, else `java` on PATH; JDK 17 fails the class gate) and the Android SDK (build-tools 36.0.0, platform android-37.0) in `$ANDROID_HOME` (default `~/Android/Sdk`). No Gradle.
 
 ```bash
-bash app/build.sh   # flags: --skip-tests, --keep-apks N
+bash app/build.sh   # flags: --debug, --skip-tests, --keep-apks N
 ```
 
-Output: `app/build/zker-hub-link-<version>-<build>-debug.apk` (about 60 KB), for example
-`zker-hub-link-0.7.1-3-debug.apk` (builds before 0.7.2 were named `zker-car-probe-…`), plus `app/build/build-info.json` with its version, commit, size and SHA-256.
+Output: `app/build/zker-hub-link-<version>-<build>.apk` (or `-debug.apk` with `--debug`; builds before 0.7.2 were named `zker-car-probe-…`), plus `app/build/build-info.json` for release builds or `app/build/build-info-debug.json` for `--debug` builds (leaving `build-info.json` untouched), with its version, commit, debuggable flag, size and SHA-256.
 The script runs the tests first and checks that the APK asks for exactly CAMERA, ACCESS_NETWORK_STATE,
 FOREGROUND_SERVICE and QUERY_ALL_PACKAGES.
 
@@ -56,8 +55,8 @@ FOREGROUND_SERVICE and QUERY_ALL_PACKAGES.
 
 Every screen shows the version line, for example "Version 0.1.0 · build 3 · 1a2b3c4".
 
-`app/build` keeps the 3 newest probe APKs and deletes older ones on each build (`--keep-apks 5` keeps more). The
-download page (`tools/apk-share`) serves only the newest, the one `build-info.json` names.
+`app/build` keeps the 10 newest APKs and deletes older ones on each build (`--keep-apks N` changes it). The
+download page (`tools/apk-share`) serves the newest release build named by `build-info.json` as its main download and lists earlier and debug builds in the collapsed list.
 
 The launcher icon is the Zker Hub Z with a link badge. The Z is drawn from the two paths of Zker Hub's
 `ic_launcher_foreground.xml` (credit: Zker Hub, read only), mapped from the 72 of 108 units a launcher shows onto the

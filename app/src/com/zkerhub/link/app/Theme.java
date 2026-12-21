@@ -807,6 +807,28 @@ final class Theme {
     /** The guided setup (S135): the width of the explanation column and of the preview column, in dp. */
     static final int WIZ_EXPLAIN_DP;
     static final int WIZ_PREVIEW_DP;
+    static final int WIZ_TIP_H_DP;
+    static final int WIZ_TIP_SIGN_DP;
+    static final int WIZ_TIP_CYCLE_MS;
+    static final float WIZ_TIP_TAP1_END;
+    static final float WIZ_TIP_TAP2_END;
+    static final float WIZ_TIP_HOLD_END;
+    static final float WIZ_TIP_JIGGLE_END;
+    static final float WIZ_TIP_NUDGE_END;
+    static final float WIZ_TIP_SHOW_END;
+    static final float WIZ_TIP_RING_STROKE_DP;
+    static final float WIZ_TIP_RING_GROW;
+    static final float WIZ_TIP_SHIFT_DP;
+    static final float WIZ_TIP_POWER_W_DP;
+    static final float WIZ_TIP_POWER_H_DP;
+    static final float WIZ_TIP_POWER_MINI_H_DP;
+    static final float WIZ_TIP_APP_W_DP;
+    static final float WIZ_TIP_APP_H_DP;
+    static final float WIZ_TIP_PILL_TEXT_DP;
+    static final float WIZ_TIP_BADGE_PAD_X_DP;
+    static final float WIZ_TIP_BADGE_PAD_Y_DP;
+    static final float WIZ_TIP_BADGE_INSET_DP;
+    static final int WIZ_TIP_BADGE_ALPHA_PCT;
     /** The "within the limit" Try a speed button is the limit minus this; the "well over" one is the warning point plus WIZ_DEMO_OVER_KMH. */
     static final int WIZ_DEMO_UNDER_KMH;
     static final int WIZ_DEMO_OVER_KMH;
@@ -992,6 +1014,9 @@ final class Theme {
     static final long CHARGE_SLOW_MS;
     static final long CHARGE_STATE_MS;
     static final long CHARGE_WATCH_MS;
+    /** Poll interval while parked in P (unplugged) and while plugged in waiting for charging to begin. */
+    static final long CHARGE_WATCH_PARKED_MS;
+    static final long CHARGE_WATCH_PLUGGED_MS;
     static final long CHARGE_CHECK_MS;
     static final long CHARGE_NOTE_MS;
     static final long CHARGE_ASK_AGAIN_MS;
@@ -1601,6 +1626,12 @@ final class Theme {
     static final String[] POWER_COLOUR_MODE_NAMES;
     static final int POWER_FULL_COLOUR_DEFAULT;
     static final double POWER_LEVEL_MID;
+    static final double POWER_LEVEL_HIGH;
+    static final double POWER_LEVEL_HIGH_SHARE;
+    /** Share of the lower half spent in vivid blue before crossing to amber through a warm-white bridge so PWR never passes through green. */
+    static final double POWER_BLUE_HOLD;
+    static final int POWER_BLUE_MID;
+    static final int POWER_BLUE_BRIDGE;
     static final int POWER_LEVEL_STEPS;
     /** Colour at full for the regeneration: its default, an index of POWER_COLOURS (Blue); and where the zone meters (zoned sweep, shift, eco) turn amber and red, as a share of the side, with both sides and with one: {warn both, danger both, warn one, danger one} in that order. */
     static final int POWER_FULL_REGEN_DEFAULT;
@@ -1677,6 +1708,7 @@ final class Theme {
     static final int HUD_AREA_MIN_PX;
     /** The border lines shown while the area is adjusted (S103). */
     static final float HUD_GUIDE_PX;
+    static final float HUD_GUIDE_CORNER_PX;
     static final float HUD_GUIDE_TEXT_PX;
     static final float HUD_GUIDE_LABEL_GAP_PX;
     /* the Layout page (S129b, S129d): the touch zone either side of a border line, its faint shade while dragged, the car graphics drawn faintly */
@@ -1738,8 +1770,22 @@ final class Theme {
      */
     static final String HUD_CAR_BLOCK_NAME;
     static final String HUD_CAR_BLOCK_SHORT;
+    /** Rear-view white 2026 Zeekr 7X drawable drawn inside the HUD Layout "Car icon" box. */
+    static final String HUD_CAR_ICON_RES;
+    static final float HUD_CAR_ICON_PAD;
+    static final float HUD_CAR_ICON_ASPECT;
     static final float LAYOUT_BLOCK_FILL_ALPHA;
     static final float LAYOUT_BLOCK_HATCH_ALPHA;
+    /** B1 HUD Layout styling: warm amber keep-out band, precision corner brackets, and subtle AR lane guides. */
+    static final int hudBlockAmber;
+    static final float LAYOUT_BLOCK_EDGE_ALPHA;
+    static final float LAYOUT_BLOCK_TEXT_ALPHA;
+    static final float LAYOUT_BLOCK_RADIUS_PX;
+    static final float LAYOUT_BOX_FILL_ALPHA;
+    static final float LAYOUT_BRACKET_PX;
+    static final float LAYOUT_BRACKET_MAX_SHARE;
+    static final float LAYOUT_LANE_ALPHA;
+    static final float[] LAYOUT_LANE_FRAC;
     static final float LAYOUT_HATCH_GAP_PX;
     /**
      * The new defaults of every HUD mode (L9, owner 14 Nov 2026), as the position pad shows them from the visible area's left and top: the power bar's
@@ -2009,6 +2055,8 @@ final class Theme {
     static final int MAP_ME_APPROX_FILL_ALPHA_PCT;
     static final int MAP_ME_APPROX_RING_ALPHA_PCT;
     static final long LAST_LOC_SAVE_MS;
+    static final double LAST_LOC_MIN_M;
+    static final double EARTH_RADIUS_M;
     /** Speed-camera markers on the map editor: dot, contrast ring, facing arrow, selection halo, hit radius and road-side snap distance. */
     static final float MAP_CAM_DOT_DP;
     static final float MAP_CAM_RING_DP;
@@ -2792,7 +2840,7 @@ final class Theme {
             {464, 179, 210, 210, 122, 308},
             {472, 182, 213, 214, 125, 312},
             {480, 185, 217, 218, 127, 318}};
-        SPRINT_OVERLAY_PRESET_NAMES = new String[] {"Small", "Medium", "Large", "Round pod"};
+        SPRINT_OVERLAY_PRESET_NAMES = new String[] {"Round pod", "Panel"};
         SPRINT_TALL_FREE_H_DP = 773;
         SPRINT_ROOM_DP = SPACE_XL_DP;
         SPRINT_CLEAR_DP = SPACE_XL_DP;
@@ -3100,8 +3148,8 @@ final class Theme {
         BSM_ORANGE = 0xFFFF6D00;
         BSM_CORE = 0xFFFF9E3D;
         BSM_RAW_NO_READING = 255;
-        HUD_MODE_GLIDE_MS = 400;
-        MODE_MOVE_EASE = new float[] {0.2f, 0f, 0f, 1f};
+        HUD_MODE_GLIDE_MS = 600;
+        MODE_MOVE_EASE = new float[] {0.33f, 0.67f, 0.67f, 1f};
         CHIME_END_MARGIN_MS = 100;
         GEAR_TONE_HOLD_MIN_MS = 600;
         CAM_BEARING_TOL_DEG = 45;
@@ -3530,7 +3578,7 @@ final class Theme {
         CHARGE_MAX_VOLTS = 1000;
         CHARGE_MAX_AMPS = 700;
         CHARGE_MAX_KW = 400;
-        CHARGE_FLUSH_MS = 5_000;
+        CHARGE_FLUSH_MS = 30_000;
         CHARGE_RESUME_MS = 30 * 60_000L;
         CHARGE_KEEP_OPTIONS = new int[] {30, 90, 180, 365, 0};
         CHARGE_KEEP_DEFAULT = 90;
@@ -3548,6 +3596,8 @@ final class Theme {
         CHARGE_SLOW_MS = 60_000L;
         CHARGE_STATE_MS = 30_000L;
         CHARGE_WATCH_MS = 10_000L;
+        CHARGE_WATCH_PARKED_MS = 5_000L;
+        CHARGE_WATCH_PLUGGED_MS = 2_000L;
         CHARGE_CHECK_MS = 20_000L;
         CHARGE_NOTE_MS = 30_000L;
         CHARGE_ASK_AGAIN_MS = 5 * 60_000L;
@@ -3760,9 +3810,9 @@ final class Theme {
         SIGN_SAME_S_MAX = 300;
         SIGN_SAME_S_STEP = 5;
         SIGN_SAME_S_DEFAULT = 30;
-        SIGN_ROLL_MS = 1100;
-        SIGN_ROLL_STEP_MS = 200;
-        SIGN_ROLL_MAX_MS = 2500;
+        SIGN_ROLL_MS = 1500;
+        SIGN_ROLL_STEP_MS = 260;
+        SIGN_ROLL_MAX_MS = 3200;
         SIGN_ROLL_FIT_MS = 130;
         SIGN_ROLL_GAP = 0.12f;
         SIGN_ROLL_CLEAR = 0.02f;
@@ -4042,7 +4092,12 @@ final class Theme {
         POWER_END_ZONED_NOTE = "The zoned sweep, shift and eco meters keep their zone colours";
         POWER_COLOUR_MODE_NAMES = new String[] {"Fixed", "Changes with level"};
         POWER_FULL_COLOUR_DEFAULT = 3;
-        POWER_LEVEL_MID = 0.5;
+        POWER_LEVEL_MID = 0.3125;
+        POWER_LEVEL_HIGH = 0.75;
+        POWER_LEVEL_HIGH_SHARE = 0.35;
+        POWER_BLUE_HOLD = 0.60;
+        POWER_BLUE_MID = 0xFF6BB0FF;
+        POWER_BLUE_BRIDGE = 0xFFFFF2CC;
         POWER_LEVEL_STEPS = 32;
         POWER_FULL_REGEN_DEFAULT = 1;
         POWER_ZONE_EDGES = new double[][] {{0.6, 0.86, 0.6, 0.9}, {0.7, 0.9, 0.75, 0.9}, {0.4, 0.85, 0.4, 0.85}};
@@ -4089,7 +4144,7 @@ final class Theme {
         POWER_DEMO_RUN_MS = 10000;
         POWER_DEMO_LOOP_MS = 8000;
         // idle, light, full, hold, release; the regen follows between the two times below, then idle again
-        POWER_DEMO_PEDAL = new double[][] {{0, 0}, {800, 0}, {1000, 0.3}, {2000, 0.3}, {2400, 1}, {4000, 1}, {4400, 0}, {8000, 0}};
+        POWER_DEMO_PEDAL = new double[][] {{0, 0}, {600, 0}, {1600, 0.55}, {2300, 0.25}, {3300, 1}, {4000, 1}, {4500, 0}, {8000, 0}};
         POWER_DEMO_REGEN_MS = new long[] {5000, 6600};
         HUD_OUTLINE_PX = 3;
         HUD_PREVIEW_TEXT = "60";
@@ -4108,6 +4163,7 @@ final class Theme {
         HUD_INSET_BOTTOM = 138;
         HUD_AREA_MIN_PX = 60;
         HUD_GUIDE_PX = 4;
+        HUD_GUIDE_CORNER_PX = 48;
         HUD_GUIDE_TEXT_PX = 28;
         HUD_GUIDE_LABEL_GAP_PX = 8;
         LAYOUT_SIDE_TOUCH_DP = 48;
@@ -4136,12 +4192,12 @@ final class Theme {
             {{695, 130, 50, 55}},
             // Dynamic, no navigation: gear (measured), car view (measured), car icon (measured)
             {{503, 130, 42, 55}, {695, 30, 414, 270}, {863, 193, 78, 70}},
-            // Dynamic with navigation: all measured from the 17 Nov photos (designer-35, L17a); Arrival measured (L17e)
-            {{321, 130, 43, 66}, {512, 30, 416, 274}, {682, 195, 75, 58}, {941, 33, 301, 44}, {935, 78, 317, 211}, {910, 249, 369, 56}}};
+            // Dynamic with navigation: gear, car view, car icon, and the three Navi info rows flush edge-to-edge (x 941..1242; y 33..80, 80..250, 250..305)
+            {{321, 130, 43, 66}, {512, 30, 416, 274}, {682, 195, 75, 58}, {941, 33, 301, 47}, {941, 80, 301, 170}, {941, 250, 301, 55}}};
         HUD_CAR_NAMES = new String[][] {
-            {"Gear"},
-            {"Gear", "Car environment", "Car icon"},
-            {"Gear", "Car environment", "Car icon", "Turn, street", "Minimap", "Arrival"}};
+            {"Gear / Speed"},
+            {"Gear / Speed", "Car environment", "Car icon"},
+            {"Gear / Speed", "Car environment", "Car icon", "Turn, street", "Minimap", "Arrival"}};
         HUD_CAR_SHORT = new String[][] {
             {"Gear"},
             {"Gear", "Car", "Icon"},
@@ -4154,10 +4210,23 @@ final class Theme {
         LAYOUT_LABEL_GAP_PX = 6;
         LAYOUT_DASH_PX = 18;
         LAYOUT_DASH_GAP_PX = 12;
-        HUD_CAR_BLOCK_NAME = "Blocked by the car";
-        HUD_CAR_BLOCK_SHORT = "Blocked";
-        LAYOUT_BLOCK_FILL_ALPHA = 0.12f;
+        HUD_CAR_BLOCK_NAME = "BLOCKED BY CAR";
+        HUD_CAR_BLOCK_SHORT = "BLOCKED";
+        hudBlockAmber = 0xFFE8A864;
+        HUD_CAR_ICON_RES = "hud_zeekr7x_rear";
+        HUD_CAR_ICON_PAD = 0.04f;
+        HUD_CAR_ICON_ASPECT = 160f / 145f;
+        LAYOUT_BLOCK_FILL_ALPHA = 0.15f;
         LAYOUT_BLOCK_HATCH_ALPHA = 0.3f;
+        LAYOUT_BLOCK_EDGE_ALPHA = 0.55f;
+        LAYOUT_BLOCK_TEXT_ALPHA = 0.90f;
+        LAYOUT_BLOCK_RADIUS_PX = 8f;
+        LAYOUT_BOX_FILL_ALPHA = 0.045f;
+        LAYOUT_BRACKET_PX = 28f;
+        LAYOUT_BRACKET_MAX_SHARE = 0.36f;
+        LAYOUT_LANE_ALPHA = 0.28f;
+        // {topInset, botInset, topPad, botPad} as fractions of the Car environment box
+        LAYOUT_LANE_FRAC = new float[] {0.35f, 0.18f, 0.11f, 0.07f};
         LAYOUT_HATCH_GAP_PX = 24;
         POWER_HUD_DEFAULT_ACROSS = 460;
         POWER_HUD_DEFAULT_DOWN = 310;
@@ -4404,7 +4473,9 @@ final class Theme {
         MAP_ME_APPROX_AURA_ALPHA_PCT = 10;
         MAP_ME_APPROX_FILL_ALPHA_PCT = 20;
         MAP_ME_APPROX_RING_ALPHA_PCT = 62;
-        LAST_LOC_SAVE_MS = 15_000L;
+        LAST_LOC_SAVE_MS = 120_000L;
+        LAST_LOC_MIN_M = 100.0;
+        EARTH_RADIUS_M = 6_371_000.0;
         MAP_CAM_DOT_DP = 7;
         MAP_CAM_RING_DP = 2;
         MAP_CAM_ARROW_DP = 18;
@@ -4592,8 +4663,30 @@ final class Theme {
         PREVIEW_MIN_DP = 320;
         PREVIEW_MAX_DP = 440;
         PREVIEW_COL_TILE_DP = 140;
-        WIZ_EXPLAIN_DP = 560;
-        WIZ_PREVIEW_DP = 640;
+        WIZ_EXPLAIN_DP = 360;
+        WIZ_PREVIEW_DP = 380;
+        WIZ_TIP_H_DP = 104;
+        WIZ_TIP_SIGN_DP = 60;
+        WIZ_TIP_CYCLE_MS = 3800;
+        WIZ_TIP_TAP1_END = 0.16f;
+        WIZ_TIP_TAP2_END = 0.32f;
+        WIZ_TIP_HOLD_END = 0.28f;
+        WIZ_TIP_JIGGLE_END = 0.60f;
+        WIZ_TIP_NUDGE_END = 0.36f;
+        WIZ_TIP_SHOW_END = 0.88f;
+        WIZ_TIP_RING_STROKE_DP = 2.5f;
+        WIZ_TIP_RING_GROW = 0.35f;
+        WIZ_TIP_SHIFT_DP = 36f;
+        WIZ_TIP_POWER_W_DP = 136f;
+        WIZ_TIP_POWER_H_DP = 24f;
+        WIZ_TIP_POWER_MINI_H_DP = 7f;
+        WIZ_TIP_APP_W_DP = 68f;
+        WIZ_TIP_APP_H_DP = 46f;
+        WIZ_TIP_PILL_TEXT_DP = 10f;
+        WIZ_TIP_BADGE_PAD_X_DP = 8f;
+        WIZ_TIP_BADGE_PAD_Y_DP = 3f;
+        WIZ_TIP_BADGE_INSET_DP = 8f;
+        WIZ_TIP_BADGE_ALPHA_PCT = 16;
         WIZ_DEMO_UNDER_KMH = 5;
         WIZ_DEMO_OVER_KMH = 10;
         WIZ_EXAMPLE_LIMITS = new int[] {50, 70, 90};

@@ -443,8 +443,8 @@ public final class PositionTests {
         check(!h.tick(5000), "no repeat after the release");
         eq(1, h.entries());
         eq(1, r.lifts);
-        // The pad ends a hold on every path and cancels both timers: pinned whole
-        pins().same("PositionPad", "void release()", "{Anim.cancel(begin);every.stop();core.release();across.cancel();down.cancel();for(Arrowa:arrows){a.up();}press.reset();}");
+        // The pad ends a hold on every path, cancels both timers, and commits any staged edits (F4): pinned whole
+        pins().same("PositionPad", "void release()", "{Anim.cancel(begin);every.stop();core.release();across.cancel();down.cancel();source.get().commit();for(Arrowa:arrows){a.up();}press.reset();}");
         // Plant: a core where a second press takes over (checked on the source: the guard is the first line of press)
         pins().times("PositionHold", "if(down){returnIGNORED;}", 1);
     }

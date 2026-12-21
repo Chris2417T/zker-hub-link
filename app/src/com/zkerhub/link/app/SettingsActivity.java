@@ -150,6 +150,8 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
     private int shapedW = -1;
     private int shapedH = -1;
     /** The density and font scale the screen was built with (DN2): a change of either builds it again, as a change of size reflows it. */
+    private float createDensity;
+    private int createDensityDpi;
     private float builtDensity;
     private float builtFont;
     private boolean metricsPosted;
@@ -165,6 +167,9 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+        createDensity = dm.density;
+        createDensityDpi = dm.densityDpi;
         logMetrics("create");
         prefs = new AppPrefs(this);
         sizeNow = prefs.uiSize();
@@ -385,6 +390,7 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
         }));
         // The bare Z, no tile (LG5): 115 % of the title's cap height, in the top bar pair
         top.addView(Ui.bareLogo(this, Ui.logoBarePx(this)), Ui.bareAt(this, Ui.logoBarePx(this)));
+        View logo = top.getChildAt(top.getChildCount() - 1);
         title = Ui.title(this, "Settings");
         title.setPadding(Ui.dpk(this, Theme.TARGET_GAP_DP), 0, 0, 0);
         top.addView(title);
@@ -416,7 +422,7 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
         // One line under the tabs, broken only under the open one (U22, 7 Dec list c): the open tab's own gradient flows into the page
         header = new FrameLayout(this);
         header.addView(top, new FrameLayout.LayoutParams(-1, Ui.dp(this, UiSize.tabHeightDp(sizeIndex()))));
-        tabLine = new TabLine(this, featureTabs);
+        tabLine = new TabLine(this, featureTabs, logo, resetSection);
         header.addView(tabLine, new FrameLayout.LayoutParams(-1, Ui.dp(this, UiSize.tabHeightDp(sizeIndex()))));
         header.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
             @Override
@@ -1122,12 +1128,23 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
             }
         };
         floatTileRefresh.run();
-        box.addView(Ui.button(this, Ui.previewLabel((int) (Theme.POWER_DEMO_RUN_MS / Theme.MS_PER_S)), true, new Runnable() {
+        final TextView previewBtn = Ui.button(this, Ui.previewLabel((int) (Theme.POWER_DEMO_RUN_MS / Theme.MS_PER_S)), true, new Runnable() {
             @Override
             public void run() {
-                powerPreview.play(prefs.hudPreview(), SettingsActivity.this, prefs.hudStored());
+                if (powerPreview.playing()) {
+                    powerPreview.stop();
+                } else {
+                    powerPreview.play(prefs.hudPreview(), SettingsActivity.this, prefs.hudStored());
+                }
             }
-        }), Ui.below(this, -1));
+        });
+        powerPreview.onState(new Runnable() {
+            @Override
+            public void run() {
+                previewBtn.setText(powerPreview.playing() ? "■ Stop" : Ui.previewLabel((int) (Theme.POWER_DEMO_RUN_MS / Theme.MS_PER_S)));
+            }
+        });
+        box.addView(previewBtn, Ui.below(this, -1));
         box.addView(widgets.toggle("Also on HUD", "", SettingsCodec.HUD_PREVIEW, new Widgets.Value() {
             @Override
             public long get() {
@@ -2031,7 +2048,7 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
             }
         }), false));
         join(whenHud(widgets.note(Theme.SPRINT_HUD_NO_HUD_NOTE), true));
-        add(widgets.pick("Overlay shape & size", "Capsule (Small, Medium, Large) or Round pod", Theme.SPRINT_OVERLAY_PRESET_NAMES, null, null, new Widgets.Value() {
+        add(widgets.pick("Overlay shape", "Round pod or rectangular Panel. Drag the corner handle to resize.", Theme.SPRINT_OVERLAY_PRESET_NAMES, null, null, new Widgets.Value() {
             @Override
             public long get() {
                 int[] area = RailWindow.freeAreaOf(SettingsActivity.this);
@@ -2345,6 +2362,11 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
         join(widgets.dependent(row, rule));
     }
 
+    /** A row of a Power bar page that shows only while {@code rule} applies, and may start the second column when the page splits. */
+    private <V extends View> void addWhen(V row, Dependents.Rule rule) {
+        add(widgets.dependent(row, rule));
+    }
+
     /** The rule of a Power bar row, asked of the look as the stored settings have it now (see {@link Applies#powerRow}). */
     private Dependents.Rule powerRule(final Applies.Power which) {
         return new Dependents.Rule() {
@@ -2626,34 +2648,34 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
             }
         }));
         // The centre screen's own Look (D30): the bar or any meter, whatever the HUD draws
-        joinWhen(widgets.choice("Look on the centre screen", "Bar or an analog meter; the HUD keeps its own", SettingsCodec.POWER_SCREEN_LOOK, screenLookIds(), screenLookNames(), new Widgets.Value() {
+        addWhen(widgets.choice("Look on the centre screen", "Bar or an analog meter; the HUD keeps its own", SettingsCodec.POWER_SCREEN_LOOK, screenLookIds(), screenLookNames(), new Widgets.Value() {
             @Override
             public long get() {
                 return prefs.powerLook().screenLook;
             }
         }, false), powerRule(Applies.Power.SCREEN_LOOK));
-        joinWhen(widgets.choice("Direction on the screen", "Horizontal grows right, vertical grows up", SettingsCodec.POWER_ORIENT, PowerBar.indexes(Theme.POWER_ORIENT_NAMES.length), Theme.POWER_ORIENT_NAMES,
+        addWhen(widgets.choice("Direction on the screen", "Horizontal grows right, vertical grows up", SettingsCodec.POWER_ORIENT, PowerBar.indexes(Theme.POWER_ORIENT_NAMES.length), Theme.POWER_ORIENT_NAMES,
                 new Widgets.Value() {
                     @Override
                     public long get() {
                         return prefs.powerLook().orient;
                     }
                 }, false), powerRule(Applies.Power.SCREEN_ROWS));
-        joinWhen(widgets.slider("Length on the screen", "Share of the screen's width", SettingsCodec.POWER_LEN, Theme.POWER_LEN_DP_MIN, Theme.POWER_LEN_DP_MAX, Theme.POWER_LEN_DP_STEP,
+        addWhen(widgets.slider("Length on the screen", "Share of the screen's width", SettingsCodec.POWER_LEN, Theme.POWER_LEN_DP_MIN, Theme.POWER_LEN_DP_MAX, Theme.POWER_LEN_DP_STEP,
                 new Widgets.Value() {
                     @Override
                     public long get() {
                         return prefs.powerLook().len;
                     }
                 }, Widgets.fixed(Theme.POWER_LEN_DP_DEFAULT), Shares.ofWidth(windowDp())), powerRule(Applies.Power.SCREEN_ROWS));
-        joinWhen(widgets.slider("Thickness on the screen", "", SettingsCodec.POWER_THICK, Theme.POWER_THICK_DP_MIN, Theme.POWER_THICK_DP_MAX, Theme.POWER_THICK_DP_STEP,
+        addWhen(widgets.slider("Thickness on the screen", "", SettingsCodec.POWER_THICK, Theme.POWER_THICK_DP_MIN, Theme.POWER_THICK_DP_MAX, Theme.POWER_THICK_DP_STEP,
                 new Widgets.Value() {
                     @Override
                     public long get() {
                         return prefs.powerLook().thick;
                     }
                 }, Widgets.fixed(Theme.POWER_THICK_DP_DEFAULT), Widgets.withUnit(" dp")), powerRule(Applies.Power.SCREEN_ROWS));
-        joinWhen(widgets.toggle("Stand out", "A soft dark glow around every part so it reads over any background.", SettingsCodec.POWER_STAND,
+        addWhen(widgets.toggle("Stand out", "A soft dark glow around every part so it reads over any background.", SettingsCodec.POWER_STAND,
                 new Widgets.Value() {
                     @Override
                     public long get() {
@@ -2681,21 +2703,21 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
                         return prefs.powerLook().outlineMode;
                     }
                 }, false), powerRule(Applies.Power.STAND_ROWS));
-        joinWhen(widgets.slider("Visibility on the screen", "Makes faint parts stronger: track, scale, glass, dim zones. The moving fill and your colours stay the same.", SettingsCodec.POWER_VIS_SCREEN, Theme.POWER_VIS_MIN, Theme.POWER_VIS_MAX, Theme.POWER_VIS_STEP,
+        addWhen(widgets.slider("Visibility on the screen", "Makes faint parts stronger: track, scale, glass, dim zones. The moving fill and your colours stay the same.", SettingsCodec.POWER_VIS_SCREEN, Theme.POWER_VIS_MIN, Theme.POWER_VIS_MAX, Theme.POWER_VIS_STEP,
                 new Widgets.Value() {
                     @Override
                     public long get() {
                         return prefs.powerLook().visCentre;
                     }
                 }, Widgets.fixed(Theme.POWER_VIS_SCREEN_DEFAULT), Widgets.withUnit(" %")), powerRule(Applies.Power.VIS_SCREEN));
-        joinWhen(widgets.slider("Opacity on the screen", "How see-through the whole bar or meter is: fills, marks, text, glow. Visibility stays as set.", SettingsCodec.POWER_OP_SCREEN, Theme.ITEM_OPACITY_MIN, Theme.ITEM_OPACITY_MAX, Theme.ITEM_OPACITY_STEP,
+        addWhen(widgets.slider("Opacity on the screen", "How see-through the whole bar or meter is: fills, marks, text, glow. Visibility stays as set.", SettingsCodec.POWER_OP_SCREEN, Theme.ITEM_OPACITY_MIN, Theme.ITEM_OPACITY_MAX, Theme.ITEM_OPACITY_STEP,
                 new Widgets.Value() {
                     @Override
                     public long get() {
                         return prefs.powerLook().opCentre;
                     }
                 }, Widgets.fixed(Theme.ITEM_OPACITY_DEFAULT), Widgets.withUnit(" %")), powerRule(Applies.Power.SCREEN_ROWS));
-        joinWhen(widgets.slider("Meter size on the screen", "", SettingsCodec.POWER_METER_SIZE, Theme.POWER_METER_SIZE_MIN, Theme.POWER_METER_SIZE_MAX, Theme.POWER_METER_SIZE_STEP,
+        addWhen(widgets.slider("Meter size on the screen", "", SettingsCodec.POWER_METER_SIZE, Theme.POWER_METER_SIZE_MIN, Theme.POWER_METER_SIZE_MAX, Theme.POWER_METER_SIZE_STEP,
                 new Widgets.Value() {
                     @Override
                     public long get() {
@@ -2906,12 +2928,14 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
                         return options().theme;
                     }
                 }, false));
-        add(widgets.sizeRow(Theme.UI_SIZE_LABEL, Theme.UI_SIZE_NOTE, Theme.UI_SIZE_NAMES, sizeNow, new Widgets.Apply() {
+        View uiSizeRow = widgets.sizeRow(Theme.UI_SIZE_LABEL, Theme.UI_SIZE_NOTE, Theme.UI_SIZE_NAMES, sizeNow, new Widgets.Apply() {
             @Override
             public void to(long index) {
                 pickSize((int) index);
             }
-        }));
+        });
+        uiSizeRow.setVisibility(View.GONE);
+        add(uiSizeRow);
         chargeAbout = new ChargeAbout(this, prefs, new ChargeAbout.Wanted() {
             @Override
             public boolean now() {
@@ -2920,32 +2944,6 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
         });
         add(chargeAbout.build());
         chargeAbout.start();
-        if (prefs.devMode()) {
-            add(widgets.toggle(DevMode.KEEP_LABEL, DevMode.KEEP_NOTE, AppPrefs.KEEP_SIGN, new Widgets.Value() {
-                @Override
-                public long get() {
-                    return prefs.keepSign() ? 1 : 0;
-                }
-            }));
-            add(widgets.toggle(DevMode.KEEP_CHECKS_LABEL, DevMode.KEEP_CHECKS_NOTE, AppPrefs.KEEP_CHECKS, new Widgets.Value() {
-                @Override
-                public long get() {
-                    return prefs.keepChecks() ? 1 : 0;
-                }
-            }));
-            add(notifLine());
-            add(metricsView());
-            add(widgets.action(DevMode.OFF_LABEL, DevMode.NOTE, "Turn off", new Runnable() {
-                @Override
-                public void run() {
-                    driverTest().leave();
-                    driverTest().detach();
-                    prefs.setDevMode(false);
-                    refreshAbout();
-                }
-            }));
-            add(driverTest().row());
-        }
         add(Ui.button(this, "What's new", false, new Runnable() {
             @Override
             public void run() {
@@ -2979,7 +2977,36 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
         add(widgets.wide(AboutCredits.LICENCE_TITLE, "", widgets.note(AboutCredits.LICENCE)));
         add(widgets.wide(AboutCredits.SAFETY_TITLE, "", widgets.note(AboutCredits.SAFETY)));
         add(widgets.wide(AboutCredits.AFFILIATION_TITLE, "", widgets.note(AboutCredits.AFFILIATION)));
+        rightFrom = joins.size();
         add(widgets.wide(AboutCredits.CREDITS_TITLE, "", Ui.text(this, AboutCredits.all(), false, true)));
+        if (prefs.devMode()) {
+            add(widgets.action(DevMode.OFF_LABEL, DevMode.NOTE, "Turn off", new Runnable() {
+                @Override
+                public void run() {
+                    driverTest().leave();
+                    driverTest().detach();
+                    prefs.setDevMode(false);
+                    refreshAbout();
+                }
+            }));
+            content.addView(Ui.divider(this), Ui.dividerAt(this));
+            joins.add(true);
+            join(widgets.toggle(DevMode.KEEP_LABEL, DevMode.KEEP_NOTE, AppPrefs.KEEP_SIGN, new Widgets.Value() {
+                @Override
+                public long get() {
+                    return prefs.keepSign() ? 1 : 0;
+                }
+            }));
+            join(widgets.toggle(DevMode.KEEP_CHECKS_LABEL, DevMode.KEEP_CHECKS_NOTE, AppPrefs.KEEP_CHECKS, new Widgets.Value() {
+                @Override
+                public long get() {
+                    return prefs.keepChecks() ? 1 : 0;
+                }
+            }));
+            join(driverTest().row());
+            join(notifLine());
+            join(metricsView());
+        }
     }
 
     /**
@@ -3194,6 +3221,7 @@ public final class SettingsActivity extends Activity implements UiSize.Sized {
     @Override
     public void onConfigurationChanged(Configuration c) {
         super.onConfigurationChanged(c);
+        RailWindow.restoreDensity(getResources(), createDensity, createDensityDpi);
         logMetrics("config");
         onStoredChange();
         refreshWindowLine();

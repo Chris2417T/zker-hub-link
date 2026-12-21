@@ -2,7 +2,6 @@ package com.zkerhub.link.app;
 
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.DashPathEffect;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Typeface;
@@ -30,6 +29,8 @@ final class HudView extends View {
     /** The visible area: left, top, width, height. The edge is drawn inside it (S100); the border lines mark it while adjusted (S103). */
     private int[] area = HudLayout.fullArea();
     private boolean guides;
+    /** Whether the yellow visible-area border draws a full box (true) or corner brackets only (false, default). */
+    private boolean guideFull;
     /** Whether the corner readouts are drawn with the border lines; the Layout page shows them in a line of its own instead (L2). */
     private boolean guideReadouts = true;
     /** The four inset values as stored (left, top, right, bottom), which the labels show; the area may be smaller (S117b). */
@@ -43,12 +44,7 @@ final class HudView extends View {
     /** The Layout canvas draws the car's own HUD items for this mode faintly under the sign (S129, S157a); null on the real HUD and the preview. */
     private HudMode carMode;
     private int cruiseCount;
-    /** The car blockage is drawn and the sign dims over it (L4); each band rectangle's hatch lines are made once for the box they fill. */
-    private final float[][] hatchLines = new float[4][];
-    private final int[][] hatchBox = new int[4][];
     private final Paint car = new Paint(Paint.ANTI_ALIAS_FLAG);
-    /** The car boxes' dashed outline (L3), built once. */
-    private final DashPathEffect dashed = new DashPathEffect(new float[] {Theme.LAYOUT_DASH_PX, Theme.LAYOUT_DASH_GAP_PX}, 0);
     private final HudBoxes.Measure measure = new HudBoxes.Measure() {
         @Override
         public float width(String text) {
@@ -99,6 +95,7 @@ final class HudView extends View {
     private String sprintKey = "";
     private final Paint sprintPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path sprintPath = new Path();
+    private final android.graphics.drawable.Drawable carIcon;
     /** How many times the meter was drawn (a test of the frame cost reads it). */
     private int sprintDraws;
     private final String[] guideLabels = new String[4];
@@ -114,6 +111,8 @@ final class HudView extends View {
         guide.setColor(Theme.hudGuide);
         guide.setTextSize(Theme.HUD_GUIDE_TEXT_PX);
         guide.setTypeface(Typeface.DEFAULT_BOLD);
+        int carId = context.getResources().getIdentifier(Theme.HUD_CAR_ICON_RES, "drawable", context.getPackageName());
+        carIcon = carId != 0 ? context.getDrawable(carId) : null;
         setArea(area, stored, false);
     }
 
@@ -442,6 +441,14 @@ final class HudView extends View {
         invalidate();
     }
 
+    /** Switches the yellow visible-area border between corners only (false, default) and full yellow box (true). */
+    void guideFull(boolean full) {
+        if (guideFull != full) {
+            guideFull = full;
+            invalidate();
+        }
+    }
+
     /** Turns the corner readouts of the border lines off or on; the lines themselves are not touched. */
     void guideReadouts(boolean on) {
         if (guideReadouts != on) {
@@ -492,7 +499,7 @@ final class HudView extends View {
         }
     }
 
-    /** The four border lines inside the area's edges, with the insets in pixels just inside each corner (S132a). */
+    /** The visible-area yellow border inside the area's edges (corners only by default, or full box when enabled), with the insets in pixels just inside each corner (S132a). */
     private void drawGuides(Canvas c) {
         float g = Theme.HUD_GUIDE_PX;
         float l = area[0];
@@ -500,10 +507,22 @@ final class HudView extends View {
         float r = area[0] + area[2];
         float b = area[1] + area[3];
         guide.setStyle(Paint.Style.FILL);
-        c.drawRect(l, t, l + g, b, guide);
-        c.drawRect(r - g, t, r, b, guide);
-        c.drawRect(l, t, r, t + g, guide);
-        c.drawRect(l, b - g, r, b, guide);
+        if (guideFull) {
+            c.drawRect(l, t, l + g, b, guide);
+            c.drawRect(r - g, t, r, b, guide);
+            c.drawRect(l, t, r, t + g, guide);
+            c.drawRect(l, b - g, r, b, guide);
+        } else {
+            float arm = Math.min(Theme.HUD_GUIDE_CORNER_PX, Math.min(area[2], area[3]) / 2f);
+            c.drawRect(l, t, l + arm, t + g, guide);
+            c.drawRect(l, t, l + g, t + arm, guide);
+            c.drawRect(r - arm, t, r, t + g, guide);
+            c.drawRect(r - g, t, r, t + arm, guide);
+            c.drawRect(l, b - g, l + arm, b, guide);
+            c.drawRect(l, b - arm, l + g, b, guide);
+            c.drawRect(r - arm, b - g, r, b, guide);
+            c.drawRect(r - g, b - arm, r, b, guide);
+        }
         guide.setTextAlign(Paint.Align.LEFT);
         for (int i = 0; i < 4; i++) {
             c.drawText(guideText[i], guideTextX[i], guideTextY[i], guide);
@@ -579,6 +598,7 @@ final class HudView extends View {
     /** The car's items for the mode's state; in Standard the items that only show with a route are drawn too, dimmed and named so. */
     private void drawCar(Canvas c) {
         car.setStrokeWidth(Theme.HUD_OUTLINE_PX);
+        car.setStrokeCap(Paint.Cap.ROUND);
         car.setColor(Theme.hudMark);
         car.setTextSize(labelPx);
         car.setTextAlign(Paint.Align.CENTER);
@@ -608,74 +628,129 @@ final class HudView extends View {
     }
 
     /**
-     * One outline per row, with its name inside it only when the name fits (J16, L1): the full name, else the short one, else none. The gear
-     * box also shows the live letter; the car view's name goes at its bottom; the car picture is the plain outlined box of its row (L8a);
-     * {@code state} is -1 for the route items, which have neither.
+     * Option B1: precision corner brackets with a faint slate fill and top-left micro-labels; the car icon box draws our rear-view
+     * white 2026 Zeekr 7X directly with no border clutter; the car view draws converging AR lane guides behind the car.
      */
     private void drawRows(Canvas c, int[][] rows, String[] names, String[] shorts, float fade, int state) {
-        car.setAlpha(Math.round(Theme.LAYOUT_CAR_ALPHA * fade * Theme.ALPHA_MAX));
+        int lineAlpha = Math.round(Theme.LAYOUT_CAR_ALPHA * fade * Theme.ALPHA_MAX);
+        int fillAlpha = Math.round(Theme.LAYOUT_BOX_FILL_ALPHA * fade * Theme.ALPHA_MAX);
         float textH = car.descent() - car.ascent();
         for (int i = 0; i < rows.length; i++) {
             int[] b = rows[i];
-            dashedRect(c, b);
+            if (state > Theme.HUD_CAR_STANDARD && i == Theme.HUD_CAR_ICON_ROW) {
+                drawCarIcon(c, b);
+                continue;
+            }
+            car.setColor(Theme.hudMark);
+            car.setAlpha(fillAlpha);
+            car.setStyle(Paint.Style.FILL);
+            c.drawRect(b[0], b[1], b[0] + b[2], b[1] + b[3], car);
+            car.setAlpha(lineAlpha);
+            bracketRect(c, b);
             if (state >= 0 && i == Theme.HUD_CAR_GEAR_ROW) {
                 drawGear(c, b, names[i], textH, rows, state == Theme.HUD_CAR_STANDARD ? Theme.HUD_CAR_ROUTE_ROWS : null);
             } else if (state > Theme.HUD_CAR_STANDARD && i == Theme.HUD_CAR_VIEW_ROW) {
+                drawLanes(c, b, fade);
+                car.setAlpha(lineAlpha);
                 String name = HudBoxes.pick(names[i], shorts[i], measure, textH, b);
                 if (name != null) {
                     car.setStyle(Paint.Style.FILL);
+                    car.setTextAlign(Paint.Align.CENTER);
                     c.drawText(name, b[0] + b[2] / 2f, b[1] + b[3] - Theme.LAYOUT_LABEL_GAP_PX - car.descent(), car);
                 }
             } else {
                 String name = HudBoxes.pick(names[i], shorts[i], measure, textH, b);
                 if (name != null) {
                     car.setStyle(Paint.Style.FILL);
-                    c.drawText(name, b[0] + b[2] / 2f, b[1] + b[3] / 2f - (car.ascent() + car.descent()) / 2f, car);
+                    car.setTextAlign(Paint.Align.LEFT);
+                    c.drawText(name, b[0] + Theme.LAYOUT_LABEL_GAP_PX + Theme.LAYOUT_LABEL_GAP_PX, b[1] + Theme.LAYOUT_LABEL_GAP_PX - car.ascent(), car);
+                    car.setTextAlign(Paint.Align.CENTER);
                 }
             }
         }
     }
 
-    /** One car box's dashed outline (L3, L4): the dash is on for the outline only, and gone before any text or drawing. */
-    private void dashedRect(Canvas c, int[] b) {
+    /** Converging AR lane guide lines inside the Car environment box, framing the rear-view Zeekr 7X. */
+    private void drawLanes(Canvas c, int[] b, float fade) {
+        car.setAlpha(Math.round(Theme.LAYOUT_LANE_ALPHA * fade * Theme.ALPHA_MAX));
         car.setStyle(Paint.Style.STROKE);
-        car.setPathEffect(dashed);
-        c.drawRect(b[0], b[1], b[0] + b[2], b[1] + b[3], car);
-        car.setPathEffect(null);
+        float topY = b[1] + b[3] * Theme.LAYOUT_LANE_FRAC[2];
+        float botY = b[1] + b[3] * (1f - Theme.LAYOUT_LANE_FRAC[3]);
+        float topIn = b[2] * Theme.LAYOUT_LANE_FRAC[0];
+        float botIn = b[2] * Theme.LAYOUT_LANE_FRAC[1];
+        c.drawLine(b[0] + topIn, topY, b[0] + botIn, botY, car);
+        c.drawLine(b[0] + b[2] - topIn, topY, b[0] + b[2] - botIn, botY, car);
+    }
+
+    /** Rear-view white 2026 Zeekr 7X graphic drawn inside the "Car icon" box in Dynamic / Navigation HUD Layout previews. */
+    private void drawCarIcon(Canvas c, int[] b) {
+        if (carIcon == null) {
+            return;
+        }
+        float pad = Math.min(b[2], b[3]) * Theme.HUD_CAR_ICON_PAD;
+        float aw = Math.max(0f, b[2] - 2f * pad);
+        float ah = Math.max(0f, b[3] - 2f * pad);
+        float w = Math.min(aw, ah * Theme.HUD_CAR_ICON_ASPECT);
+        float h = w / Theme.HUD_CAR_ICON_ASPECT;
+        int l = Math.round(b[0] + (b[2] - w) / 2f);
+        int t = Math.round(b[1] + (b[3] - h) / 2f);
+        carIcon.setBounds(l, t, l + Math.round(w), t + Math.round(h));
+        carIcon.draw(c);
+    }
+
+    /** Sleek viewfinder corner L-brackets around a car element box (Option B1). */
+    private void bracketRect(Canvas c, int[] b) {
+        car.setStyle(Paint.Style.STROKE);
+        float l = b[0];
+        float t = b[1];
+        float r = b[0] + b[2];
+        float bt = b[1] + b[3];
+        float arm = Math.min(Theme.LAYOUT_BRACKET_PX, Math.min(b[2], b[3]) * Theme.LAYOUT_BRACKET_MAX_SHARE);
+        c.drawLine(l, t + arm, l, t, car);
+        c.drawLine(l, t, l + arm, t, car);
+        c.drawLine(r - arm, t, r, t, car);
+        c.drawLine(r, t, r, t + arm, car);
+        c.drawLine(l, bt - arm, l, bt, car);
+        c.drawLine(l, bt, l + arm, bt, car);
+        c.drawLine(r - arm, bt, r, bt, car);
+        c.drawLine(r, bt, r, bt - arm, car);
     }
 
     /**
-     * The car's blocked band (L4, L8): its four rectangles dimmed, hatched and dashed like the car boxes, the label in the top one where it fits; under
-     * the car boxes. The hatch of each rectangle is made once for it and kept.
+     * Option B1 warm amber keep-out band around Car environment: soft translucent amber fill across the 4 blocked margins,
+     * one clean outer rounded hairline, and a centered top label — zero diagonal hatching.
      */
     private void drawBlock(Canvas c, int[][] bands) {
+        if (bands.length == 0) {
+            return;
+        }
+        car.setColor(Theme.hudBlockAmber);
         car.setAlpha(Math.round(Theme.LAYOUT_BLOCK_FILL_ALPHA * Theme.ALPHA_MAX));
         car.setStyle(Paint.Style.FILL);
+        int minL = bands[0][0];
+        int minT = bands[0][1];
+        int maxR = bands[0][0] + bands[0][2];
+        int maxB = bands[0][1] + bands[0][3];
         for (int[] b : bands) {
             c.drawRect(b[0], b[1], b[0] + b[2], b[1] + b[3], car);
+            minL = Math.min(minL, b[0]);
+            minT = Math.min(minT, b[1]);
+            maxR = Math.max(maxR, b[0] + b[2]);
+            maxB = Math.max(maxB, b[1] + b[3]);
         }
-        for (int i = 0; i < bands.length; i++) {
-            if (!java.util.Arrays.equals(bands[i], hatchBox[i])) {
-                hatchBox[i] = bands[i].clone();
-                hatchLines[i] = HudBoxes.hatch(bands[i], Theme.LAYOUT_HATCH_GAP_PX);
-            }
-            car.setAlpha(Math.round(Theme.LAYOUT_BLOCK_HATCH_ALPHA * Theme.ALPHA_MAX));
-            car.setStyle(Paint.Style.STROKE);
-            c.drawLines(hatchLines[i], car);
+        car.setAlpha(Math.round(Theme.LAYOUT_BLOCK_EDGE_ALPHA * Theme.ALPHA_MAX));
+        car.setStyle(Paint.Style.STROKE);
+        c.drawRoundRect(minL, minT, maxR, maxB, Theme.LAYOUT_BLOCK_RADIUS_PX, Theme.LAYOUT_BLOCK_RADIUS_PX, car);
+        int[] top = bands[0];
+        float textH = car.descent() - car.ascent();
+        String name = HudBoxes.pick(Theme.HUD_CAR_BLOCK_NAME, Theme.HUD_CAR_BLOCK_SHORT, measure, textH, top);
+        if (name != null) {
+            car.setAlpha(Math.round(Theme.LAYOUT_BLOCK_TEXT_ALPHA * Theme.ALPHA_MAX));
+            car.setStyle(Paint.Style.FILL);
+            c.drawText(name, top[0] + top[2] / 2f, top[1] + top[3] / 2f - (car.ascent() + car.descent()) / 2f, car);
         }
+        car.setColor(Theme.hudMark);
         car.setAlpha(Math.round(Theme.LAYOUT_CAR_ALPHA * Theme.ALPHA_MAX));
-        for (int[] b : bands) {
-            dashedRect(c, b);
-        }
-        if (bands.length > 0) {
-            int[] b = bands[0];
-            float textH = car.descent() - car.ascent();
-            String name = HudBoxes.pick(Theme.HUD_CAR_BLOCK_NAME, Theme.HUD_CAR_BLOCK_SHORT, measure, textH, b);
-            if (name != null) {
-                car.setStyle(Paint.Style.FILL);
-                c.drawText(name, b[0] + b[2] / 2f, b[1] + Theme.LAYOUT_LABEL_GAP_PX - car.ascent(), car);
-            }
-        }
     }
 
     /** The gear box: the live letter inside, dropped when it would be under the least size; "Gear" just above the box where nothing is in the way (L2). */

@@ -313,15 +313,14 @@ public final class NotifyTests {
         check(!WizardModel.hasSettings(java.util.Arrays.asList(SettingsCodec.DRIVE_NOTIF_QUIET)), "the key alone counts as a setting for the setup");
         String p = pins.flat("AppPrefs");
         check(has(p, "prefs.getBoolean(SettingsCodec.DRIVE_NOTIF_QUIET, false)") && !has(p, "getBoolean(SettingsCodec.DRIVE_NOTIF_QUIET, true)"), "default is not false");
-        // the row: on About, directly under the Keep switch, two chips, the owner's note
+        // the row: on About, outside the developer block, after the Settings reset card
         String about = pins.flat("SettingsActivity");
-        int keep = at(about, "widgets.toggle(DevMode.KEEP_LABEL");
+        int devStart = lastAt(about, "if(prefs.devMode()){");
         int row = at(about, "widgets.choice(\"Drive notification\", \"Silent may not show in the car's notification list\", SettingsCodec.DRIVE_NOTIF_QUIET,");
-        int devEnd = at(about, "add(driverTest().row());");
         int card = at(about, "widgets.action(\"Settings\"");
         int screens = at(about, "add(screenLines());");
-        check(keep >= 0 && devEnd > keep && row > devEnd, "the Drive notification row is inside the developer-only block");
-        check(card > devEnd && row > card && row < screens, "the Drive notification row is not after the Settings reset card (N2f)");
+        check(devStart >= 0 && row < devStart, "the Drive notification row is inside the developer-only block");
+        check(row > card && row < screens, "the Drive notification row is not after the Settings reset card (N2f)");
         String reader = pins.flat("NotifyReader");
         check(has(reader, "DriveService.channelFor(new AppPrefs(context).driveNotifQuiet())") && !has(reader, "DriveService.CHANNEL"),
                 "the readout names the DEFAULT channel while Silent is chosen");
@@ -365,8 +364,8 @@ public final class NotifyTests {
     static void probeWiring() throws Exception {
         String about = pins.body("SettingsActivity", "private void about()", 1);
         int dev = about.indexOf("if(prefs.devMode()){");
-        int line = about.indexOf("add(notifLine());");
-        check(dev >= 0 && line > dev && line < about.indexOf("add(Ui.button(this,\"What'snew\""), "the readout is not inside the developer-mode block");
+        int line = about.indexOf("join(notifLine());");
+        check(dev >= 0 && line > dev, "the readout is not inside the developer-mode block");
         // Brace-matched (N1a): the readout line sits before the block's closing brace, not just after its opening
         int depth = 1;
         int close = -1;
@@ -378,7 +377,7 @@ public final class NotifyTests {
         }
         check(close > line, "the readout line is after the developer-mode block closes");
         check(about.startsWith("{stopNotifLine();"), "About does not stop the old readout first: " + about.substring(0, 40));
-        pins.times("SettingsActivity", "add(notifLine());", 1);
+        pins.times("SettingsActivity", "join(notifLine());", 1);
         pins.times("SettingsActivity", "newAnim.Every(Theme.Timing.NOTIF_PROBE,", 1);
         check(Theme.NOTIF_PROBE_MS == 2000, "the refresh is not 2 s");
         // Leaving About (another page, the setup) ends the timer at its next tick, the window losing focus stops it at once; the focus returning starts it where the line is still shown

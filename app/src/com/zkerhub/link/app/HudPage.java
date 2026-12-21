@@ -82,6 +82,7 @@ final class HudPage {
             @Override
             public void run() {
                 now.setText(NowLines.hud(prefs.hudOn(), prefs.hudSignals(), prefs.powerLook().hudOn, HudModes.shared().shown().label));
+                HudWindow.guideFull(prefs.hudAreaFull());
             }
         });
         note = Ui.quiet(context);
@@ -250,6 +251,12 @@ final class HudPage {
             }, Widgets.fixed(new int[] {Theme.HUD_INSET_LEFT, Theme.HUD_INSET_TOP, Theme.HUD_INSET_RIGHT, Theme.HUD_INSET_BOTTOM}[side]), Widgets.withUnit(" px"));
         }
         card.addView(widgets.sliderCard("Visible area", "", specs), Ui.cardBelow(context, -1));
+        card.addView(widgets.toggle("Full yellow box", "Show all four border lines instead of corners only", SettingsCodec.HUD_AREA_FULL, new Widgets.Value() {
+            @Override
+            public long get() {
+                return prefs.hudAreaFull() ? 1 : 0;
+            }
+        }), Ui.cardBelow(context, -1));
         return card;
     }
 
@@ -426,6 +433,7 @@ final class HudPage {
 
     /** The border state reaches the open window, the drive's or the preview, and the preview opens or closes to match. */
     private void syncBorder() {
+        HudWindow.guideFull(prefs.hudAreaFull());
         HudWindow.border(border.wanted());
         syncPreview();
     }

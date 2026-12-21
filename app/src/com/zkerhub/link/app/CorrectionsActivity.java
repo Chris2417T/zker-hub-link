@@ -86,6 +86,8 @@ public final class CorrectionsActivity extends Activity implements MapView.Host,
     private TextView undoText;
     private int tab;
     private boolean night;
+    private float createDensity;
+    private int createDensityDpi;
     private float builtDensity;
     private float builtFont;
     private boolean closed;
@@ -104,6 +106,9 @@ public final class CorrectionsActivity extends Activity implements MapView.Host,
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+        createDensity = dm.density;
+        createDensityDpi = dm.densityDpi;
         prefs = new AppPrefs(this);
         applyTheme();
         here = new LocationFreshness(new LocationFreshness.Listener() {
@@ -750,6 +755,7 @@ public final class CorrectionsActivity extends Activity implements MapView.Host,
     @Override
     public void onConfigurationChanged(Configuration c) {
         super.onConfigurationChanged(c);
+        RailWindow.restoreDensity(getResources(), createDensity, createDensityDpi);
         Options o = prefs.options();
         boolean nightNow = Theme.nightFor(o.theme, getResources().getConfiguration().uiMode);
         if (nightNow != night || builtMetricsDiffer()) {

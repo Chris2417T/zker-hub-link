@@ -92,6 +92,21 @@ final class PositionTargets {
             public void write(Map<String, Object> changes) {
                 prefs.writeHud(changes);
             }
+
+            @Override
+            public void stage(Map<String, Object> changes) {
+                prefs.stageHud(changes);
+            }
+
+            @Override
+            public void commit() {
+                prefs.commitDrag();
+            }
+
+            @Override
+            public void cancel() {
+                AppPrefs.cancelDrag();
+            }
         };
     }
 
@@ -215,10 +230,34 @@ final class PositionTargets {
     abstract static class Base implements PositionTarget {
         final LayoutModel.Store store;
         final Map<String, ?> m;
+        private boolean staging;
 
         Base(LayoutModel.Store store) {
             this.store = store;
             this.m = store.read();
+        }
+
+        void apply(Map<String, Object> writes) {
+            if (staging) {
+                store.stage(writes);
+            } else {
+                store.write(writes);
+            }
+        }
+
+        @Override
+        public void stage(int across, int down) {
+            staging = true;
+            try {
+                put(across, down);
+            } finally {
+                staging = false;
+            }
+        }
+
+        @Override
+        public void commit() {
+            store.commit();
         }
 
         @Override
@@ -347,7 +386,7 @@ final class PositionTargets {
             // A moved sign is a custom place: a chosen place is cleared first, each mode keeping what it shows (S154c P3)
             Map<String, Object> writes = HudPlaces.release(m, size);
             writes.putAll(HudPlaces.set(mode, b[0], b[1]));
-            store.write(writes);
+            apply(writes);
         }
 
         @Override
@@ -434,7 +473,7 @@ final class PositionTargets {
 
         @Override
         public void put(int across, int down) {
-            store.write(drag(across, down));
+            apply(drag(across, down));
         }
 
         /** The right arrow counts from the right edge of the area: its readout falls by one as the arrow goes one pixel right. */
@@ -518,7 +557,7 @@ final class PositionTargets {
 
         @Override
         public void put(int across, int down) {
-            store.write(SignalLook.moveWrites(m, side, horizontal ? across : down));
+            apply(SignalLook.moveWrites(m, side, horizontal ? across : down));
         }
 
         @Override
@@ -614,11 +653,11 @@ final class PositionTargets {
             if (look.hudEdge()) {
                 Map<String, Object> w = new HashMap<>();
                 w.put(SettingsCodec.POWER_EDGE_POS, PowerBar.clamp(across, Theme.POWER_EDGE_POS_MIN, Theme.POWER_EDGE_POS_MAX));
-                store.write(w);
+                apply(w);
                 return;
             }
             if (PowerHud.room(box)) {
-                store.write(PowerHud.drag(m, mode, area[0] + across, area[1] + down));
+                apply(PowerHud.drag(m, mode, area[0] + across, area[1] + down));
             }
         }
 
@@ -706,7 +745,7 @@ final class PositionTargets {
         @Override
         public void put(int across, int down) {
             if (box != null) {
-                store.write(SprintHud.drag(m, mode, area[0] + across, area[1] + down));
+                apply(SprintHud.drag(m, mode, area[0] + across, area[1] + down));
             }
         }
 
@@ -833,7 +872,7 @@ final class PositionTargets {
         @Override
         public void put(int across, int down) {
             int yFine = options.style == Options.ROW ? options.yFine : RailDrag.fine(down, span, head[1]);
-            store.write(spot(RailDrag.fine(across, spanX, head[0]), yFine, options.style));
+            apply(spot(RailDrag.fine(across, spanX, head[0]), yFine, options.style));
         }
 
         @Override
@@ -935,7 +974,7 @@ final class PositionTargets {
         @Override
         public void put(int across, int down) {
             int[] f = PowerBar.floatFine(across, down, win[0], win[1], area);
-            store.write(places(f[0], f[1]));
+            apply(places(f[0], f[1]));
         }
 
         private Map<String, Object> places(int x, int y) {

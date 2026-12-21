@@ -283,6 +283,9 @@ final class WizardPage {
         preview(prev);
         right.addView(prev);
         body.addView(right, new LinearLayout.LayoutParams(Ui.dp(context, previewDp), -1));
+        if (step == WizardModel.START) {
+            right.setVisibility(View.GONE);
+        }
         flowKey = "";
         topBar();
         bottomBar();
@@ -453,6 +456,7 @@ final class WizardPage {
                         + "screen edge look, the HUD and the chime. Each step explains the setting and shows what it looks and sounds like.");
                 para(c, "Steps: When to warn, Sign, Edge, HUD, Chime, then a summary.");
                 para(c, "What you choose is saved as you go. Back, Next, Skip or Close never lose it.");
+                startButtons(c);
                 break;
             case WizardModel.WHEN:
                 para(c, "Over-limit warning turns the whole warning on or off.");
@@ -570,8 +574,8 @@ final class WizardPage {
         }
     }
 
-    private void startRows(LinearLayout c) {
-        ChoiceRow r = new ChoiceRow(context);
+    private void startButtons(LinearLayout c) {
+        WrapRow r = new WrapRow(context);
         r.addView(Ui.button(context, "Start", true, new Runnable() {
             @Override
             public void run() {
@@ -596,6 +600,45 @@ final class WizardPage {
             }
         }));
         add(c, r);
+    }
+
+    private void startRows(LinearLayout c) {
+        startTips(c);
+    }
+
+    /** Animated gesture tips shown on the Guided setup starting page (2x2 equal-height cards). */
+    private void startTips(LinearLayout c) {
+        c.addView(Ui.title(context, "Quick gesture tips"), Ui.cardBelow(context, -1));
+        int[] kinds = {WizardTipView.CAMERA, WizardTipView.QUICK, WizardTipView.JIGGLE, WizardTipView.POWER};
+        String[] titles = {
+            "Double-tap speed limit sign",
+            "Double-tap Quick button",
+            "Tap & hold speed limit sign",
+            "Tap Power bar or meter"
+        };
+        String[] subs = {
+            "Marks a speed camera at your current location.",
+            "Opens Zker Hub Link from any screen. Single tap opens Quick panel.",
+            "Unlocks it to drag anywhere (it jiggles while unlocked).",
+            "Minimize to a slim bar, restore, or open Settings."
+        };
+        int gap = Ui.dp(context, Theme.TARGET_GAP_DP);
+        for (int i = 0; i < kinds.length; i += 2) {
+            LinearLayout row = Ui.row(context);
+            row.setGravity(Theme.GRAVITY_TOP);
+            for (int j = 0; j < 2 && i + j < kinds.length; j++) {
+                LinearLayout card = Ui.card(context);
+                card.addView(new WizardTipView(context, kinds[i + j]), new LinearLayout.LayoutParams(-1, Theme.WINDOW_WRAP));
+                card.addView(Ui.text(context, titles[i + j], true, false), Ui.below(context, -1));
+                card.addView(Ui.text(context, subs[i + j], false, true), Ui.below(context, -1));
+                LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(0, -1, 1);
+                if (j > 0) {
+                    at.leftMargin = gap;
+                }
+                row.addView(card, at);
+            }
+            add(c, row);
+        }
     }
 
     private void whenRows(LinearLayout c) {
@@ -1041,8 +1084,8 @@ final class WizardPage {
                 speedPreview(c);
                 break;
             case WizardModel.SIGN:
-                stateButtons(c);
                 screenTile = tile(c, false);
+                stateButtons(c);
                 break;
             case WizardModel.EDGE:
                 screenTile = tile(c, false);
@@ -1060,6 +1103,8 @@ final class WizardPage {
             case WizardModel.SUMMARY:
                 screenTile = tile(c, false);
                 hudTile = tile(c, true);
+                break;
+            case WizardModel.START:
                 break;
             default:
                 screenTile = tile(c, false);

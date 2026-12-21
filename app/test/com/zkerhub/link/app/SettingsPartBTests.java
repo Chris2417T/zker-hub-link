@@ -464,7 +464,8 @@ public final class SettingsPartBTests {
     /** Every string passed to a note, in the source of the app. */
     private static List<String> notes() throws Exception {
         List<String> out = new ArrayList<>();
-        Pattern p = Pattern.compile("note\\(\\s*((?:\"(?:\\\\.|[^\"\\\\])*\"\\s*\\+?\\s*)+)\\)");
+        String str = "\"(?:\\\\.|[^\"\\\\])*\"";
+        Pattern p = Pattern.compile("note\\(\\s*(" + str + "(?:\\s*\\+\\s*" + str + ")*)\\s*\\)");
         try (java.util.stream.Stream<Path> files = Files.list(probeDir.resolve("src/com/zkerhub/link/app"))) {
             for (Path f : (Iterable<Path>) files.filter(x -> x.toString().endsWith(".java"))::iterator) {
                 Matcher m = p.matcher(new String(Files.readAllBytes(f), StandardCharsets.UTF_8));

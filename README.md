@@ -12,6 +12,10 @@ would give the phone access to the car's real-time sentry-mode camera views is n
 
 Zker Hub Link is an independent project, not affiliated with or endorsed by Zeekr, Geely or ECARX. See [Not affiliated](#not-affiliated).
 
+<p align="center">
+  <img src="docs/images/01-overview.png" alt="Zker Hub Link — Overview" width="720" />
+</p>
+
 ---
 
 ## Documentation
@@ -36,6 +40,14 @@ VIN, plate, location and account details first. Security problems go through pri
 ---
 
 ## Features
+
+| Speed Limits, Cameras & Map Editor | HUD Layout, Blind Spot & Turn Signals |
+| :---: | :---: |
+| ![Speed Limits, Cameras & Map Editor](docs/images/02-speed-cameras-map.png) | ![HUD Layout, Blind Spot & Turn Signals](docs/images/03-hud-bsm-signals.png) |
+
+| Power Bar & Sprint Timer | Charging, Quick Button & Gear Tones |
+| :---: | :---: |
+| ![Power Bar & Sprint Timer](docs/images/04-power-sprint.png) | ![Charging, Quick Button & Gear Tones](docs/images/05-charging-quick-gear.png) |
 
 ### Speed limit sign
 - Road speed limits for Singapore and Malaysia from a bundled OpenStreetMap database, plus an offline map background and school
@@ -145,7 +157,7 @@ The charging Share QR opens the card page on GitHub Pages. The address is commit
 ```bash
 bash app/build.sh
 ```
-The APK and a `build-info.json` (version, commit hash, dirty flag, size, SHA-256) are written to `app/build/`.
+The release APK and `build-info.json` (version, commit hash, dirty flag, size, SHA-256) are written to `app/build/`. Running with `--debug` writes `build-info-debug.json` and leaves `build-info.json` untouched.
 
 Node tests for the tools: `node --test tools/**/*.test.mjs`.
 

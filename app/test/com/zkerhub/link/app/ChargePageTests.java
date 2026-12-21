@@ -554,7 +554,7 @@ public final class ChargePageTests {
         });
         check(c.summary == null && c.trace == null && !c.live, "nothing chosen");
         check(ChargeShow.of(c, null, null, START, 100, UTC).none, "the empty page");
-        check(flat("ChargeSide").contains("emptyCard.setVisibility(none?View.VISIBLE:View.GONE)") && flat("ChargeActivity").contains("ChargeText.cardLine(prefs.enabled(),prefs.holdWall(),note,null)"),
+        check(flat("ChargeSide").contains("emptyCard.setVisibility(none?View.VISIBLE:View.GONE)") && flat("ChargeActivity").contains("ChargeText.cardLine(prefs.enabled(),prefs.holdWall(),prefs.holdReason(),note,null)"),
                 "the empty state is today's status line and Start button");
     }
 

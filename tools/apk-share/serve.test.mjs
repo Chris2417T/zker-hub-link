@@ -205,9 +205,10 @@ async function page(s, cookie) {
   return {response, body: await response.text()};
 }
 const olderRows = body => [...body.matchAll(/href="\/d\/[A-Za-z0-9_-]{43}\/(zker-(?:car-probe|hub-link)-[^"]+)"/g)].map(m => m[1]);
+const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 async function linkFor(s, cookie, name) {
   const {body} = await page(s, cookie);
-  const escaped = name.replace(/\./g, '\\.');
+  const escaped = escRe(name);
   const match = new RegExp(`(?:action|href)="(/d/[A-Za-z0-9_-]{43}/${escaped})"`).exec(body);
   assert.ok(match, 'link for ' + name);
   return match[1];
@@ -301,15 +302,16 @@ test('mixed old commit-count numbers and new version-derived numbers sort newest
 
 test('rename: newest zker-hub-link build is served; older list mixes both prefixes by build number; junk still refused', async () => {
   const hub = (version, build) => `zker-hub-link-${version}-${build}-debug.apk`;
-  const newestName = hub('0.7.1', 40);
-  const older = [hub('0.7.0', 39), cleanName('0.6.0', 38), hub('0.5.0', 37), cleanName('0.4.0', 31)];
-  const junk = ['zker-hub-link-0.7.1-41-dirty-debug.apk', 'x-' + hub('0.4.0', 28), hub('0.4.0', 30) + '.idsig', 'zker-hub-link-0.4.0-29-debug.APK'];
+  const rel = (version, build) => `zker-hub-link-${version}-${build}.apk`;
+  const newestName = rel('0.21.9', 210900);
+  const older = [rel('0.21.8', 210800), hub('0.7.0', 39), cleanName('0.6.0', 38), hub('0.5.0', 37), cleanName('0.4.0', 31)];
+  const junk = ['zker-hub-link-0.21.9-210900-dirty.apk', 'zker-hub-link-0.7.1-41-dirty-debug.apk', 'x-' + hub('0.4.0', 28), hub('0.4.0', 30) + '.idsig', 'zker-hub-link-0.4.0-29-debug.APK'];
   const t = builds([newestName, ...older, ...junk], newestName); const s = await startBuilds(t);
   try {
     const {body} = await page(s, await signIn(s.base));
     assert.ok(body.includes(`/${newestName}"><button`), 'newest hub-link build is the top section');
     assert.deepEqual(olderRows(body), older);
-    assert.ok(body.includes('Older builds (4)'));
+    assert.ok(body.includes('Older builds (5)'));
   } finally { s.child.kill(); t.done(); }
 });
 
@@ -492,7 +494,7 @@ test('L-12, item 15: build.sh keeps 10 APKs by default; range and prune lines un
 // ---- N1: live refresh (the server re-reads build-info.json and the folder on every page load and download) ----
 const writeInfo = (t, apk) => writeFileSync(path.join(t.buildDir, 'build-info.json'), JSON.stringify({apk, versionName: '9.9.9', label: '9.9.9 (build test)'}));
 const addBuild = (t, name, bytes = contentOf(name)) => writeFileSync(path.join(t.buildDir, name), bytes);
-const hashCount = (s, name) => (s.output().match(new RegExp('^hashed ' + name.replace(/\./g, '\\.') + '$', 'gm')) || []).length;
+const hashCount = (s, name) => (s.output().match(new RegExp('^hashed ' + escRe(name) + '$', 'gm')) || []).length;
 const startLive = (t, env = {}) => startBuilds(t, {APK_SHARE_LOG_HASH: '1', ...env});
 const shaText = bytes => crypto.createHash('sha256').update(bytes).digest('hex').match(/.{8}/g).join(' ');
 
@@ -616,10 +618,10 @@ test('R7: build-info.json missing at startup still fails', async () => {
 const DAY = 24 * 60 * 60 * 1000;
 const logPath = t => path.join(t.dir, '.logs', 'visits.jsonl');
 const readVisits = t => existsSync(logPath(t)) ? readFileSync(logPath(t), 'utf8').split('\n').filter(Boolean).map(line => JSON.parse(line)) : [];
-async function visitsWhere(t, predicate) {
+async function visitsWhere(t, predicate, min = 1) {
   for (let i = 0; i < 100; i++) {
     const found = readVisits(t).filter(predicate);
-    if (found.length) return found;
+    if (found.length >= min) return found;
     await new Promise(resolve => setTimeout(resolve, 50));
   }
   assert.fail('no matching visit line: ' + JSON.stringify(readVisits(t)).slice(0, 500));
@@ -649,6 +651,8 @@ test('V-2, V-3, V-11: wrong password logs signin-fail without the password; righ
     assert.equal(bad.status, 401);
     const cookie = await signIn(s.base, {authorization: 'Bearer AUTHSECRET123'});
     await fetch(s.base + '/?secret=QUERYSECRET789', {headers: {cookie, ...html, authorization: 'Bearer AUTHSECRET123'}});
+    await visitsWhere(t, v => v.event === 'signin-fail');
+    await visitsWhere(t, v => v.event === 'signin-ok');
     await visitsWhere(t, v => v.event === 'page');
     const lines = readVisits(t);
     assert.equal(lines.filter(v => v.event === 'signin-fail').length, 1, 'V-2');
@@ -669,7 +673,8 @@ test('V-4, V-5: token download logs download with file and <token> (real token a
     assert.equal((await fetch(s.base + link)).status, 401, 'sixth use is refused');
     assert.equal((await fetch(s.base + '/d/' + 'B'.repeat(43) + '/zker-car-probe-0.1.0-7-debug.apk')).status, 401);
     assert.equal((await fetch(s.base + '/d/plainsecret/x.apk')).status, 401);
-    await visitsWhere(t, v => v.event === 'link-expired');
+    await visitsWhere(t, v => v.event === 'download', 5);
+    await visitsWhere(t, v => v.event === 'link-expired', 3);
     const lines = readVisits(t);
     const downloads = lines.filter(v => v.event === 'download');
     assert.equal(downloads.length, 5);
@@ -853,6 +858,23 @@ test('V-15: POST /./__site/login with the right password logs signin-ok', async 
     assert.equal(status, 303);
     const [line] = await visitsWhere(t, v => v.event === 'signin-ok');
     assert.equal('path' in line, false);
+  } finally { s.child.kill(); t.done(); }
+});
+
+test('F8: release APK in build-info.json stays main download while same-version -debug.apk + build-info-debug.json appear only in collapsed list labeled (debug)', async () => {
+  const rel = 'zker-hub-link-1.0.0-1000000.apk';
+  const dbg = 'zker-hub-link-1.0.0-1000000-debug.apk';
+  const prev = 'zker-hub-link-0.21.9-210900.apk';
+  const t = builds([rel, dbg, prev], rel);
+  writeFileSync(path.join(t.buildDir, 'build-info-debug.json'), JSON.stringify({apk: dbg, versionName: '1.0.0', debuggable: true, label: '1.0.0 (debug)'}));
+  const s = await startBuilds(t);
+  try {
+    const {body} = await page(s, await signIn(s.base));
+    assert.ok(body.includes(`Download ${rel}</button>`), 'main download is the release APK');
+    assert.ok(!body.includes(`Download ${dbg}</button>`), 'debug APK is never the main download');
+    assert.deepEqual(olderRows(body), [dbg, prev]);
+    assert.ok(body.includes('Version 1.0.0, build 1000000 (debug)'), 'debug APK is labeled (debug) in the older list');
+    assert.ok(body.includes('Version 0.21.9, build 210900</p>'), 'release APK in older list has no (debug) label');
   } finally { s.child.kill(); t.done(); }
 });
 

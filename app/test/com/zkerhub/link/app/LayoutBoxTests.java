@@ -103,7 +103,7 @@ public final class LayoutBoxTests {
                 check(!Theme.HUD_CAR_SHORT[s][i].isEmpty(), "state " + s + " box " + i + " has a short name");
                 check(Theme.HUD_CAR_SHORT[s][i].length() <= Theme.HUD_CAR_NAMES[s][i].length(), "the short form is not longer: " + Theme.HUD_CAR_NAMES[s][i]);
             }
-            eq("Gear", Theme.HUD_CAR_NAMES[s][Theme.HUD_CAR_GEAR_ROW]);
+            eq("Gear / Speed", Theme.HUD_CAR_NAMES[s][Theme.HUD_CAR_GEAR_ROW]);
         }
         eq("Car environment", Theme.HUD_CAR_NAMES[Theme.HUD_CAR_DYNAMIC][Theme.HUD_CAR_VIEW_ROW]);
         eq("Car environment", Theme.HUD_CAR_NAMES[Theme.HUD_CAR_DYNAMIC_NAV][Theme.HUD_CAR_VIEW_ROW]);
@@ -119,7 +119,7 @@ public final class LayoutBoxTests {
     static void ovalGone() throws Exception {
         String hud = source("HudView");
         String boxes = source("HudBoxes");
-        check(!hud.contains("drawCarShape") && !hud.contains("carShape") && !hud.contains("drawRoundRect"), "the car layer draws no top-view car and no round rectangle");
+        check(!hud.contains("drawCarShape") && !hud.contains("carShape") && hud.contains("drawCarIcon("), "the old top-view car is gone and the rear-view car icon is drawn");
         check(!boxes.contains("class Car") && !boxes.contains("static Car car(") && !boxes.contains("LAYOUT_CAR_"), "HudBoxes holds no car drawing");
         for (java.lang.reflect.Field f : Theme.class.getDeclaredFields()) {
             check(!f.getName().equals("LAYOUT_CAR_SHAPE") && !f.getName().equals("LAYOUT_CAR_RATIO") && !f.getName().equals("LAYOUT_CAR_MARGIN") && !f.getName().equals("LAYOUT_CAR_MIN_PX"), "Theme still has " + f.getName());
@@ -127,8 +127,8 @@ public final class LayoutBoxTests {
         for (java.lang.reflect.Method mt : HudBoxes.class.getDeclaredMethods()) {
             check(!mt.getName().equals("car"), "HudBoxes still has car()");
         }
-        // the car view row's name is still drawn at its bottom, where the oval's label strip was
-        check(hud.contains("c.drawText(name, b[0] + b[2] / 2f, b[1] + b[3] - Theme.LAYOUT_LABEL_GAP_PX - car.descent(), car);"), "the car view keeps its label at the bottom");
+        // the car view row's name is drawn at top-left in Option B1, with converging AR lane guides behind the car
+        check(hud.contains("drawLanes(c, b, fade);"), "the car view draws AR lane guides");
     }
 
     /* ------------------------------------------------------------------ gear letter */
@@ -207,7 +207,9 @@ public final class LayoutBoxTests {
         // every alpha in the car layer is a Theme token
         for (String line : hud.split("\n")) {
             if (line.contains("car.setAlpha(")) {
-                check(line.contains("Theme.LAYOUT_CAR_ALPHA") || line.contains("Theme.LAYOUT_LETTER_ALPHA") || line.contains("Theme.LAYOUT_BLOCK_FILL_ALPHA") || line.contains("Theme.LAYOUT_BLOCK_HATCH_ALPHA"), "an alpha is a token: " + line.trim());
+                check(line.contains("Theme.LAYOUT_CAR_ALPHA") || line.contains("Theme.LAYOUT_LETTER_ALPHA") || line.contains("Theme.LAYOUT_BLOCK_FILL_ALPHA")
+                        || line.contains("Theme.LAYOUT_BLOCK_EDGE_ALPHA") || line.contains("Theme.LAYOUT_BLOCK_TEXT_ALPHA") || line.contains("Theme.LAYOUT_LANE_ALPHA")
+                        || line.contains("fillAlpha") || line.contains("lineAlpha"), "an alpha is a token: " + line.trim());
             }
         }
         // no number is written for a size: text sizes come from the tokens or the box
@@ -491,26 +493,14 @@ public final class LayoutBoxTests {
     /* ------------------------------------------------------------------ L3 */
 
     static void dashed() throws Exception {
-        check(Theme.LAYOUT_DASH_PX > 0 && Theme.LAYOUT_DASH_GAP_PX > 0, "the dash and the gap are Theme lengths");
+        check(Theme.LAYOUT_BRACKET_PX > 0 && Theme.LAYOUT_BRACKET_MAX_SHARE > 0, "the bracket arm is a Theme length");
         String hud = source("HudView");
-        check(count(hud, "new DashPathEffect(") == 1, "one dash effect is built");
-        check(hud.contains("private final DashPathEffect dashed = new DashPathEffect(new float[] {Theme.LAYOUT_DASH_PX, Theme.LAYOUT_DASH_GAP_PX}, 0);"),
-                "the effect is a field made once from the tokens, not built per frame");
-        check(count(hud, "setPathEffect(") == 2 && count(hud, "car.setPathEffect(dashed);") == 1 && count(hud, "car.setPathEffect(null);") == 1, "set on the car paint, then cleared");
-        // the car box outline is dashed in one helper, and the dash is gone before any text or the car drawing is drawn (L3, L4: every outline goes through it)
-        int help = hud.indexOf("private void dashedRect(");
-        int on = hud.indexOf("car.setPathEffect(dashed);", help);
-        int box = hud.indexOf("c.drawRect(b[0], b[1], b[0] + b[2], b[1] + b[3], car);", help);
-        int off = hud.indexOf("car.setPathEffect(null);", help);
-        check(help > 0 && on > help && on < box && box < off && off < hud.indexOf("}", off) && count(hud.substring(help, hud.indexOf("\n    }\n", help)), "c.draw") == 1,
-                "the dash is on for the box outline only");
+        int help = hud.indexOf("private void bracketRect(");
+        check(help > 0 && hud.indexOf("Theme.LAYOUT_BRACKET_PX", help) > help, "Option B1: car boxes use precision corner brackets from Theme");
         int rows = hud.indexOf("private void drawRows(");
-        int row = hud.indexOf("dashedRect(c, b);", rows);
+        int row = hud.indexOf("bracketRect(c, b);", rows);
         check(rows > 0 && row > rows && row < hud.indexOf("c.drawText(", rows) && row < hud.indexOf("drawGear(c, b,", rows),
-                "each car box is outlined dashed before its text and its gear box, which are drawn solid");
-        int block = hud.indexOf("private void drawBlock(");
-        check(block > 0 && hud.indexOf("dashedRect(c, b);", block) > block && hud.indexOf("dashedRect(c, b);", block) < hud.indexOf("c.drawText(", block), "the band's outlines are dashed the same way");
-        // the user's area frame, guides and items never take the effect
+                "each car box is bracketed before its text and its gear box");
         check(!hud.contains("guide.setPathEffect") && !source("LayoutCanvas").contains("PathEffect") && !source("SignRenderer").contains("DashPathEffect"), "the user's frame and items stay solid");
     }
 
@@ -590,7 +580,7 @@ public final class LayoutBoxTests {
         }
         // Standard has no car view: no band, no picture, no block, no NPE
         eq(0, HudCar.bands(Theme.HUD_CAR_STANDARD).length);
-        eq("Blocked by the car", Theme.HUD_CAR_BLOCK_NAME);
+        eq("BLOCKED BY CAR", Theme.HUD_CAR_BLOCK_NAME);
         check(!Theme.HUD_CAR_BLOCK_SHORT.isEmpty() && Theme.HUD_CAR_BLOCK_SHORT.length() <= Theme.HUD_CAR_BLOCK_NAME.length(), "the label has a short form");
         for (HudMode mode : HudMode.values()) {
             int s = HudCar.state(mode, false);
@@ -625,8 +615,8 @@ public final class LayoutBoxTests {
         eq("[863, 193, 78, 70]", Arrays.toString(Theme.HUD_CAR_ROWS[Theme.HUD_CAR_DYNAMIC][Theme.HUD_CAR_ICON_ROW]));
         eq("[682, 195, 75, 58]", Arrays.toString(Theme.HUD_CAR_ROWS[Theme.HUD_CAR_DYNAMIC_NAV][Theme.HUD_CAR_ICON_ROW]));
         String hud = source("HudView");
-        // every row, the icon row included, is outlined by the one dashed helper at the row's own numbers, with no other box drawn for it
-        check(hud.contains("int[] b = rows[i];\n            dashedRect(c, b);"), "each row is outlined at its own box");
+        // every car row (except the car icon itself, which renders the Zeekr 7X drawable) is bracketed by bracketRect
+        check(hud.contains("bracketRect(c, b);") && hud.contains("drawCarIcon(c, b);"), "rows use corner brackets and car icon draws Zeekr 7X");
         check(!hud.contains("HUD_CAR_IMAGE_BOX") && !hud.contains("hud_car") && !hud.contains("drawBitmap"), "no artwork: a plain outlined box");
         // the car layer is drawn before the sign, so the sign lies over the placeholder
         check(hud.indexOf("drawCar(c);") < hud.indexOf("renderer.draw(c, boxPx / 2"), "the placeholder is under the sign");
@@ -650,19 +640,13 @@ public final class LayoutBoxTests {
         String hud = source("HudView");
         int call = hud.indexOf("drawBlock(c, HudCar.bands(state));");
         check(call > 0 && count(hud, "drawBlock(c,") == 1 && !hud.contains("if (blocked)") && !hud.contains("carBlocked"), "L11: the band is always drawn, as a muted marking, with no switch");
-        // each rectangle's hatch is made once for a box, not per frame, and the drawing allocates nothing
-        eq(1, count(hud, "HudBoxes.hatch("));
-        int made = hud.indexOf("HudBoxes.hatch(");
-        int once = hud.lastIndexOf("if (!java.util.Arrays.equals(bands[i], hatchBox[i]))", made);
-        check(once > hud.indexOf("private void drawBlock(") && made - once < 200, "the hatch is made only when the rectangle changed");
         int from = hud.indexOf("private void drawBlock(");
         String body = hud.substring(from, hud.indexOf("\n    }\n", from));
-        int noNew = body.indexOf("hatchBox[i] = bands[i].clone();");
-        check(noNew > 0 && !body.substring(0, noNew).contains("new ") && !body.substring(noNew + 40).contains("new ") && body.contains("c.drawLines(hatchLines[i], car);"), "no allocation while drawing the band but the one made with the hatch");
-        check(body.contains("Theme.LAYOUT_BLOCK_FILL_ALPHA") && body.contains("Theme.LAYOUT_BLOCK_HATCH_ALPHA") && body.contains("Theme.HUD_CAR_BLOCK_NAME"), "dimmed, hatched and labelled from tokens");
+        check(!body.contains("new "), "no allocation while drawing the warm amber keep-out band");
+        check(body.contains("Theme.hudBlockAmber") && body.contains("Theme.LAYOUT_BLOCK_FILL_ALPHA") && body.contains("Theme.LAYOUT_BLOCK_EDGE_ALPHA") && body.contains("Theme.HUD_CAR_BLOCK_NAME"),
+                "Option B1: warm amber fill, outer hairline and label from tokens");
         check(hud.indexOf("drawBlock(c, HudCar.bands(state));") < hud.indexOf("drawRows(c, Theme.HUD_CAR_ROWS[state]"), "the band lies under the car's boxes");
-        // the label sits in the top rectangle only
-        check(body.contains("int[] b = bands[0];"), "the label is in the top rectangle");
+        check(body.contains("int[] top = bands[0];"), "the label is in the top rectangle");
     }
 
     static void blockReset() {

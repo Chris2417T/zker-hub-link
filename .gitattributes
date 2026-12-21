@@ -14,4 +14,3 @@ handoff/**/fixtures/** -text
 /CLAUDE.md export-ignore
 /notes/ export-ignore
 /reports/* export-ignore
-/reports/images -export-ignore

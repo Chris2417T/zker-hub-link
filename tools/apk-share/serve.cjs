@@ -99,7 +99,7 @@ function fail(message) {
   process.exit(1);
 }
 
-// The newest build, as recorded by app/build.sh; APK_SHARE_FILE overrides it (tests).
+// The newest release build, as recorded in build-info.json by app/build.sh (without --debug); APK_SHARE_FILE overrides it (tests).
 // Read again on every request; null when it can't be read or names something odd.
 function buildInfo() {
   if (process.env.APK_SHARE_FILE) return {apk: path.resolve(process.env.APK_SHARE_FILE), label: process.env.APK_SHARE_LABEL || 'unknown version'};
@@ -146,7 +146,7 @@ function describe(file) {
 const withSha256 = entry => ({...entry, sha256: sha256Of(entry.file, entry.stat)});
 // Clean older builds. Dirty builds, aligned/unsigned.apk and .idsig files never match.
 const MAX_OLDER = 20;
-const CLEAN_BUILD = /^zker-(?:hub-link|car-probe)-(\d+\.\d+\.\d+)-(\d+)-debug\.apk$/;
+const CLEAN_BUILD = /^zker-(?:hub-link|car-probe)-(\d+\.\d+\.\d+)-(\d+)(?:-debug)?\.apk$/;
 const versionParts = version => version.split('.').map(Number);
 function compareVersions(a, b) {
   const x = versionParts(a), y = versionParts(b);
@@ -165,7 +165,8 @@ function olderBuilds(newestName) {
       found.push({...describe(path.join(BUILD_DIR, entry.name)), version: match[1], build: Number(match[2])});
     } catch { /* deleted or unreadable since listing: skip it */ }
   }
-  found.sort((a, b) => b.build - a.build || compareVersions(b.version, a.version) || (a.name < b.name ? 1 : a.name > b.name ? -1 : 0));
+  const isDebug = name => (name.endsWith('-debug.apk') ? 1 : 0);
+  found.sort((a, b) => b.build - a.build || compareVersions(b.version, a.version) || isDebug(a.name) - isDebug(b.name) || (a.name < b.name ? 1 : a.name > b.name ? -1 : 0));
   const shown = [];
   for (const build of found.slice(0, MAX_OLDER)) { try { shown.push(withSha256(build)); } catch { /* unreadable: skip it */ } }
   return {shown, total: found.length};
@@ -241,7 +242,10 @@ function sendApk(request, response, entry) {
 function olderSection(older, token) {
   if (older.shown.length === 0) return '';
   const count = older.total > older.shown.length ? `${older.shown.length} of ${older.total}` : String(older.shown.length);
-  const items = older.shown.map(build => `<li><p class="build-title">Version ${escapeHtml(build.version)}, build ${build.build}</p><p class="build-meta">${(build.bytes / 1024).toFixed(0)} KB, built ${builtText(build.built)} UTC</p><p class="build-hash"><code>${build.sha256.match(/.{8}/g).join(' ')}</code></p><a class="build-link" href="/d/${token}/${escapeHtml(build.name)}">Download</a></li>`);
+  const items = older.shown.map(build => {
+    const tag = build.name.endsWith('-debug.apk') ? ' (debug)' : '';
+    return `<li><p class="build-title">Version ${escapeHtml(build.version)}, build ${build.build}${tag}</p><p class="build-meta">${(build.bytes / 1024).toFixed(0)} KB, built ${builtText(build.built)} UTC</p><p class="build-hash"><code>${build.sha256.match(/.{8}/g).join(' ')}</code></p><a class="build-link" href="/d/${token}/${escapeHtml(build.name)}">Download</a></li>`;
+  });
   return `
 <details class="older"><summary>Older builds (${count})</summary><ul class="builds">${items.join('')}</ul></details>`;
 }

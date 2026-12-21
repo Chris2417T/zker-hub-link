@@ -633,7 +633,7 @@ public final class CameraTests {
         now[0] += Theme.CAM_REPEAT_GAP_MS;
         eng.onFix(lat(0), lon(0), 0, 76, 70);
         check(eng.evaluate(76, 70, true, false, false, false, true, false) && !eng.state().warnVisual, "Visual off hides visual flash but keeps icon and chime");
-        // Mobile camera mode MOBILE_OVER hides mobile site while within limit, shows + warns when over
+        // Mobile cameras default to MOBILE_SHOW (alerts even within limit); MOBILE_OVER hides while within limit, shows + warns when over
         CameraEngine mob = new CameraEngine(file(new Cam(0, 100, MOBILE, 0)), new Anim.Clock() {
             @Override
             public long now() {
@@ -641,6 +641,11 @@ public final class CameraTests {
             }
         });
         mob.onFix(lat(0), lon(0), 0, 60, 70);
+        mob.evaluate(60, 70, true, false, false, false, true, true);
+        check(mob.state().active && !mob.state().over, "default MOBILE_SHOW alerts on mobile camera within limit");
+        CameraEngine.Config overOnly = new CameraEngine.Config();
+        overOnly.mobileMode = CameraEngine.MOBILE_OVER;
+        mob.setConfig(overOnly);
         mob.evaluate(60, 70, true, false, false, false, true, true);
         check(!mob.state().active, "MOBILE_OVER hides mobile camera when within limit");
         check(mob.evaluate(75, 70, true, false, false, false, true, true) && mob.state().active && mob.state().over, "MOBILE_OVER shows and chimes when over limit");

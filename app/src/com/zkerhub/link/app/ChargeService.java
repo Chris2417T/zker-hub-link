@@ -13,27 +13,23 @@ import android.os.SystemClock;
 import java.io.File;
 
 /**
- * The charging tracker's service (DECISIONS C2, C5, C6, C14, C15): declared in the manifest with no foreground type. It tracks one charging
- * session through {@link ChargeTracker} on one tick ({@link ChargeTicks}) and shows a silent notification with Stop and Open (the page, E4). It acts only on its own two
- * actions: a foreign intent is ignored while it runs and ends it with stopSelf(startId) when it does not. Other classes may only call start and
+ * The charging tracker's service (DECISIONS C2, C5, C6, C14, C15, C25): declared in the manifest with no foreground type. It tracks one charging
+ * session through {@link ChargeTracker} on one tick ({@link ChargeTicks}) and shows a silent notification with Open (the page, E4; Stop was removed in F3). It acts only on its own
+ * start action: a foreign intent is ignored while it runs and ends it with stopSelf(startId) when it does not. Other classes may only call start and
  * stop (ClassGate checks it). A start the system refuses, at the caller or at startForeground, is stored as a note for About and never swallowed.
  * It is never sticky, holds no wake lock and has no boot start. With DriveService, one of the two classes that may call startForeground.
  */
 public class ChargeService extends Service {
     static final String ACTION_START = "com.zkerhub.link.app.CHARGE_START";
-    static final String ACTION_STOP = "com.zkerhub.link.app.CHARGE_STOP";
     private static final String ORIGIN = "origin";
     private static final String CHANNEL = "charge_tracker";
     private static final int NOTIFICATION_ID = 3;
 
-    /** What an intent's action asks for: only the two own actions count; null and every foreign action are ignored. */
-    enum Ask { START, STOP, IGNORE }
+    /** What an intent's action asks for: only the own start action counts; null and every foreign action are ignored. */
+    enum Ask { START, IGNORE }
 
     static Ask ask(String action) {
-        if (ACTION_START.equals(action)) {
-            return Ask.START;
-        }
-        return ACTION_STOP.equals(action) ? Ask.STOP : Ask.IGNORE;
+        return ACTION_START.equals(action) ? Ask.START : Ask.IGNORE;
     }
 
     /** The note About shows when the system refuses a start (X1, X2): where, and what it threw. */
@@ -81,9 +77,6 @@ public class ChargeService extends Service {
                 tracker.again(origin);
                 showIfNeeded();
             }
-        } else if (ask == Ask.STOP && tracker != null) {
-            tracker.stop(ChargeRules.Reason.STOPPED);
-            finish();
         } else if (tracker == null) {
             stopSelf(startId);
         }
@@ -94,6 +87,7 @@ public class ChargeService extends Service {
         store = new ChargeStore.Prefs(this);
         ChargeTracker t = new ChargeTracker(ChargeReader.real(), ChargeTicks.clock(), store, new File(getFilesDir(), "charge"));
         if (!t.begin(origin)) {
+            ChargeLive.clear();
             stopSelf(startId);
             return;
         }
@@ -109,9 +103,9 @@ public class ChargeService extends Service {
         record();
     }
 
-    /** The status record for About and the home card (C19): the state, since when, the notification's words and this write's time; written on every tick and change. */
+    /** The status record for About and the home card (F1, replacing C19's file writes): kept in memory and updated on every tick and state change. */
     private void record() {
-        if (tracker == null || store == null || !tracker.visible()) {
+        if (tracker == null || !tracker.visible()) {
             return;
         }
         long now = System.currentTimeMillis();
@@ -121,7 +115,7 @@ public class ChargeService extends Service {
             recordSince = now;
         }
         String[] note = tracker.note();
-        store.setRecord(new ChargeRecord(state.name(), recordSince, SystemClock.elapsedRealtime(), ChargeRecord.boot(this), note[0], note[1]).encode());
+        ChargeLive.setRecord(new ChargeRecord(state.name(), recordSince, SystemClock.elapsedRealtime(), ChargeRecord.boot(this), note[0], note[1]).encode());
     }
 
     /** The notification and the foreground start come only when the rules are out of OFF (C16); a refusal ends the tracker with a stored note (X1, X2). */
@@ -133,6 +127,7 @@ public class ChargeService extends Service {
             startForeground(NOTIFICATION_ID, notification());
         } catch (RuntimeException e) {
             store.setFailure(refusal("Foreground start", e));
+            ChargeLive.clear();
             ticks.stop();
             ticks = null;
             tracker = null;
@@ -160,9 +155,7 @@ public class ChargeService extends Service {
     }
 
     private void finish() {
-        if (store != null) {
-            store.setRecord(null);
-        }
+        ChargeLive.clear();
         if (ticks != null) {
             ticks.stop();
             ticks = null;
@@ -178,7 +171,6 @@ public class ChargeService extends Service {
     private Notification notification() {
         NotificationManager nm = getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Charging tracker", NotificationManager.IMPORTANCE_LOW));
-        PendingIntent stop = PendingIntent.getService(this, 0, new Intent(this, ChargeService.class).setAction(ACTION_STOP), Theme.PENDING_IMMUTABLE);
         PendingIntent open = PendingIntent.getActivity(this, 1, new Intent().setClassName(this, SettingsPages.CHARGE_SCREEN), Theme.PENDING_IMMUTABLE);
         String[] note = tracker.note();
         return new Notification.Builder(this, CHANNEL)
@@ -188,7 +180,6 @@ public class ChargeService extends Service {
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setContentIntent(open)
-                .addAction(new Notification.Action.Builder(0, "Stop", stop).build())
                 .addAction(new Notification.Action.Builder(0, "Open", open).build())
                 .build();
     }
@@ -200,9 +191,7 @@ public class ChargeService extends Service {
             ticks.stop();
             ticks = null;
         }
-        if (store != null) {
-            store.setRecord(null);
-        }
+        ChargeLive.clear();
         if (tracker != null) {
             tracker.stop(store != null && !store.enabled() ? ChargeRules.Reason.TURNED_OFF : ChargeRules.Reason.EXIT);
             tracker = null;

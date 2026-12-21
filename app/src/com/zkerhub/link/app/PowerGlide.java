@@ -55,14 +55,22 @@ final class PowerGlide {
         return from + (to - from) * e / Theme.POWER_GLIDE_MS;
     }
 
+    private boolean signedMode() {
+        return oneSide && show == PowerBar.SHOW_BOTH;
+    }
+
+    private double signed() {
+        return at(fromAccel - fromRegen, toAccel - toRegen);
+    }
+
     /** The acceleration share drawn now. */
     double accel() {
-        return at(fromAccel, toAccel);
+        return signedMode() ? Math.max(0, signed()) : at(fromAccel, toAccel);
     }
 
     /** The regeneration share drawn now. */
     double regen() {
-        return at(fromRegen, toRegen);
+        return signedMode() ? Math.max(0, -signed()) : at(fromRegen, toRegen);
     }
 
     /** Whether the look draws one side at a time; then a new side glides from 0, and the side left goes to 0 at once, never a jump to the new level. */
@@ -70,17 +78,9 @@ final class PowerGlide {
         oneSide = on;
     }
 
-    /** The look's Show choice, so the side a one-side look draws is told from the shares it shows. */
+    /** The look's Show choice, so a one-side look glides seamlessly across 0 when both sides are shown. */
     void show(int show) {
         this.show = show;
-    }
-
-    /** The side a one-side look draws for these shares, as the meters pick it: acceleration first, none when both are 0 or hidden (power-bar D31a). */
-    private int side(double accel, double regen) {
-        if (show != PowerBar.SHOW_REGEN && accel > 0) {
-            return 1;
-        }
-        return show != PowerBar.SHOW_ACCEL && regen > 0 ? 2 : 0;
     }
 
     /** Whether the view draws a peak marker; off forgets it. */
@@ -165,20 +165,30 @@ final class PowerGlide {
             fresh = false;
             return;
         }
-        if (accel == toAccel && regen == toRegen) {
-            notePeak();
-            return;
+        double curAccel = accel();
+        double curRegen = regen();
+        if (signedMode()) {
+            double target = accel - regen;
+            double nextAccel = Math.max(0, target);
+            double nextRegen = Math.max(0, -target);
+            if (nextAccel == toAccel && nextRegen == toRegen) {
+                notePeak();
+                return;
+            }
+            fromAccel = curAccel;
+            fromRegen = curRegen;
+            toAccel = nextAccel;
+            toRegen = nextRegen;
+        } else {
+            if (accel == toAccel && regen == toRegen) {
+                notePeak();
+                return;
+            }
+            fromAccel = curAccel;
+            fromRegen = curRegen;
+            toAccel = accel;
+            toRegen = regen;
         }
-        fromAccel = accel();
-        fromRegen = regen();
-        int was = side(fromAccel, fromRegen);
-        int next = side(accel, regen);
-        if (oneSide && was != 0 && next != 0 && was != next) {
-            fromAccel = 0;
-            fromRegen = 0;
-        }
-        toAccel = accel;
-        toRegen = regen;
         start = clock.now();
         moving = true;
         loop.start();

@@ -22,12 +22,12 @@ public final class DriverScreenTests {
         passed = 0;
         failures.clear();
         final SourcePins p = new SourcePins(probe);
-        run("DT1: the rows are built only inside the developer block, last, once", () -> {
+        run("DT1: the rows are built only inside the developer block, below the divider, once", () -> {
             String about = p.body("SettingsActivity", "private void about()", 1);
             int dev = about.indexOf("if(prefs.devMode()){");
-            int row = about.indexOf("add(driverTest().row());");
-            int end = about.indexOf("add(Ui.button(this,\"What'snew\"");
-            check(dev >= 0 && row > dev && row < end && row == about.lastIndexOf("add(driverTest().row());"), "row() outside the developer block");
+            int div = about.indexOf("content.addView(Ui.divider(this),Ui.dividerAt(this));joins.add(true);");
+            int row = about.indexOf("join(driverTest().row());");
+            check(dev >= 0 && div > dev && row > div && row == about.lastIndexOf("join(driverTest().row());"), "row() outside the developer block");
         });
         run("DT2, DT10: only P and stopped; D, N, R, unknown gear, a moving car, a failed speed all refuse", () -> {
             check(DriverScreen.allowed(Event.Gear.P, 0), "P at 0");

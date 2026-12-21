@@ -245,7 +245,9 @@ final class ChargeSide {
                 }
             }
         });
-        chargerColumn.addView(chargerBox, new LinearLayout.LayoutParams(-1, Theme.WINDOW_WRAP));
+        LinearLayout.LayoutParams chargerAt = new LinearLayout.LayoutParams(-1, Theme.WINDOW_WRAP);
+        chargerAt.topMargin = Ui.dp(context, Theme.SPACE_S_DP);
+        chargerColumn.addView(chargerBox, chargerAt);
         fields.addView(chargerColumn, new LinearLayout.LayoutParams(Ui.dp(context, Theme.CHARGE_INPUT_WIDE_DP), Theme.WINDOW_WRAP));
         LinearLayout providerColumn = Ui.column(context);
         providerLabel = label("Provider");
@@ -264,7 +266,9 @@ final class ChargeSide {
                 ChargeSide.this.actions.provider();
             }
         });
-        providerColumn.addView(providerBox, new LinearLayout.LayoutParams(-1, Theme.WINDOW_WRAP));
+        LinearLayout.LayoutParams provBoxAt = new LinearLayout.LayoutParams(-1, Theme.WINDOW_WRAP);
+        provBoxAt.topMargin = Ui.dp(context, Theme.SPACE_S_DP);
+        providerColumn.addView(providerBox, provBoxAt);
         LinearLayout.LayoutParams pcAt = new LinearLayout.LayoutParams(0, Theme.WINDOW_WRAP, 1f);
         pcAt.leftMargin = Ui.dpk(context, Theme.TARGET_GAP_DP);
         fields.addView(providerColumn, pcAt);

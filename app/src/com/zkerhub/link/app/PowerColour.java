@@ -69,9 +69,50 @@ final class PowerColour {
         if (!accelSide) {
             return look.brake ? mixVivid(base(look, false), Theme.POWER_COLOURS[look.fullRegen], u) : base(look, false);
         }
+        int base = base(look, true);
         int full = Theme.POWER_COLOURS[look.fullColour];
         double mid = Theme.POWER_LEVEL_MID;
-        return u <= mid ? mixVivid(base(look, true), Theme.POWER_M_AMBER, u / mid) : mixVivid(Theme.POWER_M_AMBER, full, (u - mid) / (1 - mid));
+        double high = Theme.POWER_LEVEL_HIGH;
+        double hs = Theme.POWER_LEVEL_HIGH_SHARE;
+        if (u <= mid) {
+            return mixAccelLow(base, Theme.POWER_M_AMBER, u / mid);
+        }
+        double k = u <= high ? hs * (u - mid) / (high - mid) : hs + (1 - hs) * (u - high) / (1 - high);
+        return mixVivid(Theme.POWER_M_AMBER, full, k);
+    }
+
+    /**
+     * Acceleration's lower blend from {@code base} to {@code amber}: when {@code base} is blue (whose shorter HSV arc to amber crosses green),
+     * hold pure blue over {@link Theme#POWER_BLUE_HOLD} and cross through bright warm-white so PWR never turns green like CHG.
+     */
+    static int mixAccelLow(int base, int amber, double k) {
+        double[] hb = toHsv(base);
+        double[] ha = toHsv(amber);
+        if (hb[1] > Theme.POWER_HSV[0] && hb[0] >= Theme.POWER_HSV[3] && hb[0] <= Theme.POWER_HSV[4] && ha[0] < Theme.POWER_HSV[1]) {
+            if (k <= Theme.POWER_BLUE_HOLD) {
+                return mixRgb(base, Theme.POWER_BLUE_MID, k / Theme.POWER_BLUE_HOLD);
+            }
+            double t = Math.min(1, (k - Theme.POWER_BLUE_HOLD) / (1 - Theme.POWER_BLUE_HOLD));
+            int bridge = Theme.POWER_BLUE_BRIDGE;
+            double half = Theme.POWER_M_ZERO_AT;
+            return t < half ? mixRgb(Theme.POWER_BLUE_MID, bridge, t / half)
+                    : mixRgb(bridge, amber, (t - half) / (1 - half));
+        }
+        return mixVivid(base, amber, k);
+    }
+
+    private static int mixRgb(int a, int b, double u) {
+        double k = Math.max(0, Math.min(1, u));
+        int ar = (a >> Theme.POWER_M_CHANNEL_SHIFTS[0]) & Theme.ALPHA_MAX;
+        int ag = (a >> Theme.POWER_M_CHANNEL_SHIFTS[1]) & Theme.ALPHA_MAX;
+        int ab = (a >> Theme.POWER_M_CHANNEL_SHIFTS[2]) & Theme.ALPHA_MAX;
+        int br = (b >> Theme.POWER_M_CHANNEL_SHIFTS[0]) & Theme.ALPHA_MAX;
+        int bg = (b >> Theme.POWER_M_CHANNEL_SHIFTS[1]) & Theme.ALPHA_MAX;
+        int bb = (b >> Theme.POWER_M_CHANNEL_SHIFTS[2]) & Theme.ALPHA_MAX;
+        int r = (int) Math.round(ar + (br - ar) * k);
+        int g = (int) Math.round(ag + (bg - ag) * k);
+        int bl = (int) Math.round(ab + (bb - ab) * k);
+        return (Theme.ALPHA_MAX << Theme.POWER_ALPHA_SHIFT) | (r << Theme.POWER_M_CHANNEL_SHIFTS[0]) | (g << Theme.POWER_M_CHANNEL_SHIFTS[1]) | bl;
     }
 
     /** The part classes of Visibility (power-bar D14a), indexes of {@link Theme#POWER_VIS_CEIL}: a mark, an empty part, a dim zone, a glass panel. */

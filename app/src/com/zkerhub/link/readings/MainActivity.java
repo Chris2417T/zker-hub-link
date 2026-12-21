@@ -91,6 +91,8 @@ public final class MainActivity extends Activity {
     private LinearLayout results;
     private int screen = SCREEN_HOME;
     /** The metrics the page in view was built with (DN3); a different density, font scale or window size draws it again. */
+    private float createDensity;
+    private int createDensityDpi;
     private float laidDensity;
     private float laidFont;
     private int laidW;
@@ -221,6 +223,9 @@ public final class MainActivity extends Activity {
         work = new Handler(worker.getLooper());
         cameraCallbacks = new HandlerThread("probe-camera-callbacks");
         cameraCallbacks.start();
+        android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+        createDensity = dm.density;
+        createDensityDpi = dm.densityDpi;
         frame = new FrameLayout(this);
         // The system bars take their room from the page, so nothing sits under them
         frame.setFitsSystemWindows(true);
@@ -282,6 +287,7 @@ public final class MainActivity extends Activity {
 
     /** Sets the look for the car's day or night (or the app's Theme setting) and paints the page and the system bars. */
     private void applyLook() {
+        restoreDensity();
         ReadingsLook.apply(ReadingsLook.nightFor(this));
         Window w = getWindow();
         w.setStatusBarColor(ReadingsLook.pageBg);
@@ -326,6 +332,17 @@ public final class MainActivity extends Activity {
         MetricsLog.add(event, laidDensity, laidFont, laidW, laidH, getResources().getConfiguration().uiMode);
     }
 
+    /** App Lab overrides density at onCreate (e.g. 2.0) but drops back to the physical display density (1.5) on uiMode config changes; restore it. */
+    @SuppressWarnings("deprecation")
+    private void restoreDensity() {
+        android.util.DisplayMetrics m = getResources().getDisplayMetrics();
+        if (createDensity > 0f && m.density > 0f && (m.density != createDensity || m.densityDpi != createDensityDpi)) {
+            m.scaledDensity = m.scaledDensity * (createDensity / m.density);
+            m.density = createDensity;
+            m.densityDpi = createDensityDpi;
+        }
+    }
+
     /**
      * A change of day or night, density, font scale or window size draws the screen again where it stands, one frame later: the capture and a
      * running watch are untouched. The metrics are recorded as the page is drawn, so one change draws once.
@@ -334,6 +351,7 @@ public final class MainActivity extends Activity {
         if (session == null || redrawPosted) {
             return;
         }
+        restoreDensity();
         boolean metrics = MetricsLog.differs(laidDensity, laidFont, laidW, laidH, density(), fontNow(), widthDp(), heightDp());
         if (!metrics && ReadingsLook.nightFor(this) == ReadingsLook.night) {
             return;

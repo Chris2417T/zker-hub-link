@@ -549,10 +549,11 @@ public final class PowerEdgeTests {
     private static void demo() throws Exception {
         double[] idle = PowerDemo.at(0, 30);
         check(idle[0] == 0 && idle[1] == 0, "starts idle");
-        double[] light = PowerDemo.at(1800, 30);
-        check(Math.abs(light[0] - 0.3) < 1e-9 && light[1] == 0, "light acceleration");
-        double[] full = PowerDemo.at(3000, 30);
-        check(full[0] == 1 && full[1] == 0, "full acceleration, held");
+        double[] rise = PowerDemo.at(1600, 30);
+        double[] dip = PowerDemo.at(2300, 30);
+        check(rise[0] > 0.45 && dip[0] > 0.15 && dip[0] < rise[0] && rise[1] == 0 && dip[1] == 0, "continuous acceleration then deceleration dip");
+        double[] full = PowerDemo.at(3600, 30);
+        check(full[0] == 1 && full[1] == 0, "re-acceleration to full, held");
         double[] release = PowerDemo.at(4600, 30);
         check(release[0] == 0 && release[1] == 0, "released");
         double[] regen = PowerDemo.at(5600, 30);

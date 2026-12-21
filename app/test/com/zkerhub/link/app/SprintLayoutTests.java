@@ -560,9 +560,9 @@ public final class SprintLayoutTests {
         check(strip.capsuleRadiusPx() == 60f && !strip.inShape(1, 1) && strip.inShape(320, 60), "Strip capsule radius H/2 and corner sliver excluded");
         SprintLayout panel = SprintLayout.of(568, 368, 1.0f, 0, SprintLayout.SWEEP, false);
         check(panel.capsuleRadiusPx() == 40f && !panel.inShape(1, 1) && panel.inShape(284, 184), "Panel capsule radius 40 dp and corner sliver excluded");
-        // nothing stored: Medium at the default place at both heights
-        eq(SprintSize.medium(), SprintSize.read(new HashMap<String, Object>(), 1600, 849));
-        eq(SprintSize.medium(), SprintSize.read(new HashMap<String, Object>(), 1600, 697));
+        // nothing stored: Round pod at the default place at both heights
+        eq(SprintSize.podDefault(), SprintSize.read(new HashMap<String, Object>(), 1600, 849));
+        eq(SprintSize.podDefault(), SprintSize.read(new HashMap<String, Object>(), 1600, 697));
     }
 
     private static void l15() {
@@ -586,10 +586,10 @@ public final class SprintLayoutTests {
                 check(l[3] + 8 > Math.min(480, fh * 0.625) || l[3] == 480, "the greatest height is the largest on the grid");
             }
         }
-        eq(432, SprintSize.preset(2, 1600, 697)[1]);
-        eq(480, SprintSize.preset(2, 1600, 849)[1]);
-        eq(120, SprintSize.preset(0, 1600, 697)[1]);
-        eq(368, SprintSize.preset(1, 1600, 697)[1]);
+        eq(384, SprintSize.preset(SprintSize.PRESET_POD, 1600, 697)[1]);
+        eq(384, SprintSize.preset(SprintSize.PRESET_POD, 1600, 849)[1]);
+        eq(368, SprintSize.preset(SprintSize.PRESET_CAPSULE, 1600, 697)[1]);
+        eq(568, SprintSize.preset(SprintSize.PRESET_CAPSULE, 1600, 697)[0]);
     }
 
     private static void l16() {
@@ -605,10 +605,10 @@ public final class SprintLayoutTests {
             check(!store.containsKey(k), k + " is gone");
         }
         eq(4100, store.get("sprint_best_0_100"));
-        eq(SprintSize.medium(), SprintSize.read(store, 1600, 849));
-        eq(SprintSize.medium(), SprintSize.read(store, 1600, 697));
-        eq(568, SprintSize.medium().w);
-        eq(368, SprintSize.medium().h);
+        eq(SprintSize.podDefault(), SprintSize.read(store, 1600, 849));
+        eq(SprintSize.podDefault(), SprintSize.read(store, 1600, 697));
+        eq(384, SprintSize.podDefault().w);
+        eq(384, SprintSize.podDefault().h);
         SprintSize.reset(store);
         eq(2, store.size());
     }

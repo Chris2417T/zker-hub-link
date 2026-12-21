@@ -476,7 +476,7 @@ public final class SettingsScreenTests {
         // Speed limit > HUD resets the sign's switch and size, not its place (SS3); Display > HUD resets the visible area
         eq(new HashSet<>(Arrays.asList(SettingsCodec.HUD_ON, SettingsCodec.HUD_SIZE, SettingsCodec.SIGN_OP_HUD, SettingsCodec.SIGN_NOLIMIT_HUD, SettingsCodec.SIGN_FADE_NOT_HUD,
                 SettingsCodec.SIGN_FADE_NOT_PCT_HUD, SettingsCodec.SIGN_FADE_NOT_S_HUD, SettingsCodec.SIGN_FADE_SAME_HUD, SettingsCodec.SIGN_FADE_SAME_PCT_HUD, SettingsCodec.SIGN_FADE_SAME_S_HUD)), keys(SettingsPages.SPEED_HUD));
-        eq(new HashSet<>(Arrays.asList(SettingsCodec.HUD_INSET_LEFT, SettingsCodec.HUD_INSET_TOP, SettingsCodec.HUD_INSET_RIGHT, SettingsCodec.HUD_INSET_BOTTOM)),
+        eq(new HashSet<>(Arrays.asList(SettingsCodec.HUD_INSET_LEFT, SettingsCodec.HUD_INSET_TOP, SettingsCodec.HUD_INSET_RIGHT, SettingsCodec.HUD_INSET_BOTTOM, SettingsCodec.HUD_AREA_FULL)),
                 keys(SettingsPages.DISPLAY_HUD));
         Set<String> turnKeys = new HashSet<>(Arrays.asList(SettingsCodec.SIGNAL_KEYS));
         turnKeys.add(SettingsCodec.HUD_MATCH_HEIGHT);
@@ -1418,14 +1418,14 @@ public final class SettingsScreenTests {
         same(act, "private void build()", "{RailWindow.paintBars(this);builtDensity=getResources().getDisplayMetrics().density;builtFont=getResources().getConfiguration().fontScale;LinearLayoutroot=Ui.column(this);intpad=Ui.dp(this,UiSize.padDp(sizeIndex()));root"
                 + ".setPadding(pad,pad,pad,pad);pitchDp=UiSize.touchDp(sizeIndex());headerNarrow=false;LinearLayouttop=Ui.row(thi"
                 + "s);top.addView(Ui.button(this,\"\",false,newRunnable(){@Overridepublicvoidrun(){finish();}}));top.addView(Ui.b"
-                + "areLogo(this,Ui.logoBarePx(this)),Ui.bareAt(this,Ui.logoBarePx(this)));title=Ui.title(this,\"\");title.setPadd"
+                + "areLogo(this,Ui.logoBarePx(this)),Ui.bareAt(this,Ui.logoBarePx(this)));Viewlogo=top.getChildAt(top.getChildCount()-1);title=Ui.title(this,\"\");title.setPadd"
                 + "ing(Ui.dpk(this,Theme.TARGET_GAP_DP),0,0,0);top.addView(title);featureTabs.clear();for(intf=0;f<SettingsPages."
                 + "FEATURES.length;f++){finalintwhich=f;TextViewtab=Ui.featureTab(this,SettingsPages.FEATURES[f].name,newRunnable"
                 + "(){@Overridepublicvoidrun(){pick(which);}});featureTabs.add(tab);LinearLayout.LayoutParamstabAt=Ui.wrap(this,t"
                 + "rue);tabAt.gravity=Theme.GRAVITY_TOP;top.addView(tab,tabAt);}top.addView(newView(this),newLinearLayout.LayoutP"
                 + "arams(0,0,1));resetSection=Ui.button(this,\"\",false,newRunnable(){@Overridepublicvoidrun(){resetSection();}})"
                 + ";top.addView(resetSection);header=newFrameLayout(this);header.addView(top,newFrameLayout.LayoutParams(-1,Ui.dp"
-                + "(this,UiSize.tabHeightDp(sizeIndex()))));tabLine=newTabLine(this,featureTabs);header.addView(tabLine,newFrameLayout.LayoutParams(-1,Ui.dp"
+                + "(this,UiSize.tabHeightDp(sizeIndex()))));tabLine=newTabLine(this,featureTabs,logo,resetSection);header.addView(tabLine,newFrameLayout.LayoutParams(-1,Ui.dp"
                 + "(this,UiSize.tabHeightDp(sizeIndex()))));header.addOnLayoutChangeListener(newView.OnLayoutChangeListener(){@Ov"
                 + "erridepublicvoidonLayoutChange(Viewv,intl,intt,intr,intb,intol,intot,intor,intob){fitHeader();tabLine.invalidate();}});root.addView"
                 + "(header);intgutter=Ui.dp(this,UiSize.navGutterDp(sizeIndex()));body=Ui.row(this);body.setGravity(Theme.GRAVITY"
@@ -1587,7 +1587,8 @@ public final class SettingsScreenTests {
         // charging-page 02: plus two comment lines and 13 entries (gzip streams, File#length, Character), 698
         // charging-page 10: plus one comment line and three entries (ValueAnimator#areAnimatorsEnabled, for "remove animations", and LayoutParams#bottomMargin, the "i" button), 702
         // charging-page 36: plus one entry (ViewConfiguration#getDoubleTapTimeout, the quick button's double tap), 703
-        eq(703, count(allow, "\n"));
+        // day/night density fix + HUD rear car icon drawable: +1 DisplayMetrics#scaledDensity, +3 Context#getDrawable / Drawable#draw / Drawable#setBounds, 707
+        eq(707, count(allow, "\n"));
         eq(1, count(allow, "\nandroid/view/Display#getFlags\n"));
         eq(1, count(allow, "\nandroid/app/Activity#getSystemService\n"));
         check(!allow.replaceAll("(?m)^#.*$", "").toLowerCase().contains("kill"), "a kill member on the allowlist");
@@ -2005,7 +2006,7 @@ public final class SettingsScreenTests {
 
     static void frameGroupsAndPreview() throws Exception {
         String act = bare("SettingsActivity");
-        eq(8, count(act, "join(widgets."));   // GPS fallback and its Switch to GPS after, margin, the Rising volume card, joinWhen, the quick items (one in a loop), the Pedals group
+        eq(10, count(act, "join(widgets."));   // GPS fallback and its Switch to GPS after, margin, the Rising volume card, joinWhen, the quick items (one in a loop), the Pedals group, the two About developer switches
         check(count(code("SettingsActivity"), "join(widgets.dependent(widgets.sliderCard(\"Rising volume\"") == 1 && code("SettingsActivity").indexOf("widgets.spec(\"Full at +\"") > code("SettingsActivity").indexOf("join(widgets.dependent(widgets.sliderCard(\"Rising volume\""),
                 "the Rising volume card, with its three sliders, follows its switch");
         check(PageFrame.hasPreview(at("Sign")) && PageFrame.hasPreview(at("Edge")) && PageFrame.hasPreview(SettingsPages.RAIL) && PageFrame.hasPreview(SettingsPages.SPEED_HUD),
@@ -2441,8 +2442,8 @@ public final class SettingsScreenTests {
         eq(1, count(about, "DevMode.NOTE"));
         eq(1, count(about, "DevMode.OFF_LABEL"));
         String devMode = code("DevMode");
-        check(devMode.contains("NOTE = \"Turning this off hides Car readings and the test switches again.\";")
-                && devMode.contains("OFF_LABEL = \"Car readings on the home screen\";"), "the developer card's words");
+        check(devMode.contains("NOTE = \"Turning this off hides Car readings and all developer options below.\";")
+                && devMode.contains("OFF_LABEL = \"Developer mode\";"), "the developer card's words");
         check(code("Widgets").contains("LinearLayout action(String label, String sub, String button, Runnable run) {\n        return row(label, sub, 0, Ui.button(context, button, false, run));"),
                 "action(): the sub-text is the card's, the button its control");
         // A Guided setup rebuild has no columns to reflow (the crash at onConfigurationChanged)

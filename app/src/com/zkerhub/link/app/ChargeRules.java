@@ -135,6 +135,7 @@ final class ChargeRules {
     private int notPReads;
     private boolean held;
     private long holdWall;
+    private String holdReason;
 
     ChargeRules(Config config) {
         this.config = config;
@@ -156,10 +157,25 @@ final class ChargeRules {
         return holdWall;
     }
 
-    /** Restores a hold stored by an earlier process. */
+    String holdReason() {
+        return held ? holdReason : null;
+    }
+
+    /** True when the hold reason came from a charge that finished normally (F7). */
+    static boolean isFinishedHold(String reason) {
+        return Reason.FINISHED.name().equals(reason) || Reason.FINISHED_FALLBACK.name().equals(reason);
+    }
+
+    /** Restores a hold stored by an earlier process (legacy hold with no reason). */
     void restoreHold(long wall) {
+        restoreHold(wall, null);
+    }
+
+    /** Restores a hold and its reason stored by an earlier process. */
+    void restoreHold(long wall, String reason) {
         held = true;
         holdWall = wall;
+        holdReason = reason;
     }
 
     /** The car says it is charging: the battery state is CHARGING or the charging status is active (both UNVERIFIED as end signals, measured as start signals). */
@@ -205,6 +221,7 @@ final class ChargeRules {
         if (reason == Reason.STOPPED || reason == Reason.EXIT) {
             held = true;
             holdWall = wall;
+            holdReason = reason.name();
         }
         state = State.OFF;
         resetCounts();
@@ -328,6 +345,7 @@ final class ChargeRules {
         if (reason == Reason.FINISHED || reason == Reason.FINISHED_FALLBACK) {
             held = true;
             holdWall = wall;
+            holdReason = reason.name();
         }
         state = State.OFF;
         resetCounts();
@@ -350,6 +368,8 @@ final class ChargeRules {
         long age = Math.max(0, s.wall - holdWall);
         if (s.plug == Plug.DISCONNECTED || s.park == Park.MOVING || age >= Theme.CHARGE_HOLD_MS) {
             held = false;
+            holdWall = 0;
+            holdReason = null;
         }
     }
 }

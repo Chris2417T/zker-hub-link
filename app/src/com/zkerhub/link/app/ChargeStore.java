@@ -25,6 +25,16 @@ interface ChargeStore {
 
     void setHoldWall(long wall);
 
+    /** Why the hold was set (e.g. FINISHED, FINISHED_FALLBACK, EXIT, STOPPED), or null when none or saved by an older version (F7). */
+    default String holdReason() {
+        return null;
+    }
+
+    /** Stores the hold time and reason together in one edit; {@code wall <= 0} clears both. */
+    default void setHold(long wall, String reason) {
+        setHoldWall(wall);
+    }
+
     /** True when the user typed the pack's capacity and wants it used; the typed value in kWh. */
     boolean capacityTyped();
 
@@ -60,6 +70,7 @@ interface ChargeStore {
         static final String WAIT_MIN = "charge_wait_min";
         static final String PLUG_HOURS = "charge_plug_hours";
         static final String HOLD = "charge_hold_wall";
+        static final String HOLD_REASON = "charge_hold_reason";
         static final String CAP_ON = "charge_cap_on";
         static final String CAP_KWH = "charge_cap_kwh";
         static final String CAR_CAP_RAW = "charge_car_cap_raw";
@@ -205,16 +216,10 @@ interface ChargeStore {
             }
         }
 
-        /** The service's status record (C19): written by the service on every tick, cleared when it ends. */
-        String record() {
-            return prefs.getString(RECORD, null);
-        }
-
-        void setRecord(String record) {
-            if (record == null) {
+        /** Removes a leftover status record written by an older version, once, without rewriting when absent. */
+        void clearLegacyRecord() {
+            if (prefs.getString(RECORD, null) != null) {
                 prefs.edit().remove(RECORD).apply();
-            } else {
-                prefs.edit().putString(RECORD, record).apply();
             }
         }
 
@@ -241,8 +246,24 @@ interface ChargeStore {
         }
 
         @Override
+        public String holdReason() {
+            return prefs.getString(HOLD_REASON, null);
+        }
+
+        @Override
         public void setHoldWall(long wall) {
-            prefs.edit().putString(HOLD, Long.toString(wall)).apply();
+            setHold(wall, null);
+        }
+
+        @Override
+        public void setHold(long wall, String reason) {
+            SharedPreferences.Editor e = prefs.edit().putString(HOLD, Long.toString(Math.max(0, wall)));
+            if (wall <= 0 || reason == null || reason.isEmpty()) {
+                e.remove(HOLD_REASON);
+            } else {
+                e.putString(HOLD_REASON, reason);
+            }
+            e.apply();
         }
 
         @Override
