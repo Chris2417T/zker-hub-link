@@ -42,7 +42,7 @@ jobs:
       - name: Pick the signed APK
         id: apk
         run: |
-          f=$(ls -t app/build/zker-hub-link-*-debug.apk | head -n1)
+          f=$(ls -t app/build/zker-hub-link-*.apk | head -n1)
           echo "file=$f" >> "$GITHUB_OUTPUT"
           echo "name=$(basename "$f" .apk)" >> "$GITHUB_OUTPUT"
           echo "sha=$(sha256sum "$f" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
