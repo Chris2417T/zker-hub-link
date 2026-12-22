@@ -88,6 +88,11 @@ final class ChargeReader {
         return plugOf(s.read(PLUG_STATE)) == ChargeRules.Plug.CONNECTED;
     }
 
+    /** True when the car is plugged in and reporting battery state CHARGING (read-only check for live page start, F3). */
+    static boolean chargingNow(CarFeed.Source s) {
+        return plugged(s) && batteryOf(s.read(BATTERY_STATE)) == ChargeRules.Battery.CHARGING;
+    }
+
     /** The reader on the real car. */
     static Source real() {
         return new Source() {

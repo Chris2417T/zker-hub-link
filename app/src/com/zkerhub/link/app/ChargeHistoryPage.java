@@ -200,7 +200,7 @@ final class ChargeHistoryPage {
             boolean open = isOpen(m, i == 0);
             list.addView(monthBar(m, open, true), Ui.below(ctx, -1));
             if (open) {
-                list.addView(columns(), new LinearLayout.LayoutParams(-1, Theme.WINDOW_WRAP));
+                list.addView(columns(), Ui.cardBelow(ctx, -1));
                 for (ChargeLog.Summary s : m.charges) {
                     list.addView(historyRow(s, zone), Ui.cardBelow(ctx, -1));
                 }

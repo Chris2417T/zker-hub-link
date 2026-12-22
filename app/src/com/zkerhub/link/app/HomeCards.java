@@ -210,7 +210,11 @@ final class HomeCards {
      * {@link ChargeText#cardLine}'s.
      */
     static String statusLine(boolean enabled, long holdWall, String[] note) {
-        return !enabled || note != null || holdWall > 0 ? ChargeText.cardLine(enabled, holdWall, note, null) : "";
+        return statusLine(enabled, holdWall, null, note);
+    }
+
+    static String statusLine(boolean enabled, long holdWall, String holdReason, String[] note) {
+        return !enabled || note != null || holdWall > 0 ? ChargeText.cardLine(enabled, holdWall, holdReason, note, null) : "";
     }
 
     /** The big card's figures, each {value, caption}, in order, a missing one left out (HC16): the gain, the energy, the duration. */

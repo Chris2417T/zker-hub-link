@@ -45,7 +45,7 @@ public final class ChargeTests {
         passed = 0;
         failures.clear();
         run("T2 T8 X5 X11 X12: plugged without current waits and starts at the first current; one charging predicate; the wait and the plug wait", ChargeTests::plugged);
-        run("C14: ChargeService acts only on its own two actions; a null, foreign or look-alike action is ignored", ChargeTests::serviceActions);
+        run("C14 F3: ChargeService acts only on its start action; null, old stop, foreign or look-alike actions are ignored", ChargeTests::serviceActions);
         run("T4 T5 T6: the wait window is used, unused, off, clamped to 30 min; a plug at 4:59 is PLUGGED and times from the plug-in", ChargeTests::waitWindow);
         run("T9 T11 T18 T19 X18: unplug on two reads, a pause under the limit, a replug is a second session, driven off within 15 s", ChargeTests::endsOne);
         run("T10 X6 C7: the car's own signal ends a session; the A under 0.5 fallback only after 10 min and never while the car reports charging with current", ChargeTests::finished);
@@ -77,6 +77,7 @@ public final class ChargeTests {
         run("CP29 Trip 2 plain: read at a charge's start, what the car gives is saved, a 0 is a figure, retried 30 s, each figure once", ChargeTests::tripPlain);
         run("refuter 14 leftovers: size of a charge closed by recover, no mark on a whole row", ChargeTests::storageLeftovers);
         run("CP25 one reader: the file name's start, a cut row is never a reading, grids of 20 and of every cut character, the survivors of refuter 08", ChargeTests::storageOneReader);
+        run("F1 live memory and 30 s flush: 1 h charge <= 125 flushes, 0 periodic store writes, live updates between flushes, dead service reads off", ChargeTests::f1LiveAndFlushRate);
         for (Path t : temps) {
             deleteTree(t.toFile());
         }
@@ -211,9 +212,11 @@ public final class ChargeTests {
         long waitMin = 5;
         long plugHours = 12;
         long hold;
+        String holdReason;
         String failure;
         int keep = Theme.CHARGE_KEEP_DEFAULT;
         ChargeSessions.Pending pending;
+        int writes;
 
         @Override
         public int keptLimit() {
@@ -246,8 +249,25 @@ public final class ChargeTests {
         }
 
         @Override
+        public String holdReason() {
+            return holdReason;
+        }
+
+        @Override
         public void setHoldWall(long wall) {
+            setHold(wall, null);
+        }
+
+        @Override
+        public void setHold(long wall, String reason) {
+            writes++;
             hold = wall;
+            holdReason = wall <= 0 ? null : reason;
+        }
+
+        @Override
+        public void setCarCapacityRaw(double raw) {
+            writes++;
         }
 
         @Override
@@ -267,6 +287,7 @@ public final class ChargeTests {
 
         @Override
         public void setFailure(String why) {
+            writes++;
             failure = why;
         }
     }
@@ -744,15 +765,39 @@ public final class ChargeTests {
                 asked[0]++;
             }
         });
+        // Driving (out of P, unplugged): 10 s interval
+        car.unplugged();
+        car.gear = "0x200220";
         w.tick();
         eq(0, asked[0]);
         int reads = car.reads;
         now[0] += 5000;
         w.tick();
-        eq(reads, car.reads);   // no read before 10 s
+        eq(reads, car.reads);   // no read before 10 s while driving
         now[0] += 5000;
+        // Parked in P (unplugged): switches to 5 s interval
+        car.gear = "0x200230";
         w.tick();
-        eq(1, asked[0]);        // the second charging read, 10 s after the first
+        reads = car.reads;
+        now[0] += 2000;
+        w.tick();
+        eq(reads, car.reads);   // no read before 5 s while parked unplugged
+        now[0] += 3000;
+        // Plugged in (charging yet to start): switches to 2 s interval
+        car.plugged();
+        w.tick();
+        eq(0, asked[0]);
+        reads = car.reads;
+        now[0] += 1000;
+        w.tick();
+        eq(reads, car.reads);   // no read before 2 s while plugged
+        now[0] += 1000;
+        car.charging();
+        w.tick();
+        eq(0, asked[0]);        // first charging read
+        now[0] += 2000;
+        w.tick();
+        eq(1, asked[0]);        // second charging read, 2 s later
         for (int i = 0; i < 29; i++) {
             now[0] += 10_000;
             w.tick();
@@ -912,8 +957,7 @@ public final class ChargeTests {
 
     private static void serviceActions() {
         eq(ChargeService.Ask.START, ChargeService.ask(ChargeService.ACTION_START));
-        eq(ChargeService.Ask.STOP, ChargeService.ask(ChargeService.ACTION_STOP));
-        for (String fake : new String[] {null, "", "android.intent.action.BOOT_COMPLETED", "com.zkerhub.link.app.START", DriveService.ACTION_START,
+        for (String fake : new String[] {null, "", "com.zkerhub.link.app.CHARGE_STOP", "android.intent.action.BOOT_COMPLETED", "com.zkerhub.link.app.START", DriveService.ACTION_START,
                 ChargeService.ACTION_START.toLowerCase(java.util.Locale.ROOT), ChargeService.ACTION_START + " ", "android.intent.action.MAIN"}) {
             eq(ChargeService.Ask.IGNORE, ChargeService.ask(fake));
         }
@@ -1686,7 +1730,7 @@ Files.write(new File(dir, "index.bak").toPath(), "junk".getBytes(StandardCharset
     }
 
     private static void recovery() throws Exception {
-        // T12: a session killed mid-way. Rows are flushed every minute: at most 60 s are lost
+        // T12: a session killed mid-way. Rows are flushed every 30 s (F1): at most 30 s are lost
         File dir = new File(temp().toFile(), "rec");
         ChargeLog log = new ChargeLog(dir);
         ChargeLog.Session s = log.open(BASE_WALL, "AC", false, 100.0, "typed");
@@ -1697,7 +1741,7 @@ Files.write(new File(dir, "index.bak").toPath(), "junk".getBytes(StandardCharset
         }
         ChargeLog.Trace t = log.read(log.traceFile(BASE_WALL));
         long stored = t.lastMs();
-        check(lastAdded - stored <= 60_000, "at most 60 s lost: " + (lastAdded - stored));
+        check(lastAdded - stored <= 30_000, "at most 30 s lost: " + (lastAdded - stored));
         check(stored > 0, "something was flushed");
         // killed here (no close). Reopen at +10 min in wall time with the car still charging: resumed with a 10 min gap
         long lastWall = BASE_WALL + stored;
@@ -3686,6 +3730,111 @@ Files.write(new File(dir, "index.bak").toPath(), "junk".getBytes(StandardCharset
         }
         check(first.finished(), "finished");
         eq(4, archivedCount(l7.summaries()));
+    }
+
+    /** F1: 30 s trace flush, in-memory live snapshot and status record, zero periodic charge.xml writes while charging or waiting. */
+    private static void f1LiveAndFlushRate() throws Exception {
+        ChargeLive.clear();
+        eq(30_000L, Theme.CHARGE_FLUSH_MS);
+        // 1) Simulated 1 h charge: at most 125 trace flushes, 0 periodic store writes, live trace updates every poll between flushes
+        Path dir = temp();
+        Car car = new Car();
+        Time time = new Time();
+        Store store = new Store();
+        ChargeTracker tr = tracker(car, time, store, dir);
+        check(tr.begin(ChargeTracker.OPEN), "open while charging");
+        check(tick(tr, time, 5), "second read starts tracking");
+        eq(ChargeRules.State.TRACKING, tr.state());
+        eq(1, tr.log().flushes());   // immediate flush on first sample
+        ChargeLog.Trace snap1 = ChargeSessions.live(tr.log(), dir.toFile(), time.wall);
+        check(snap1 != null && snap1.points.size() == 1, "live trace has 1 point immediately");
+        check(snap1 == ChargeSessions.live(tr.log(), dir.toFile(), time.wall), "same snapshot object when no new reading arrived");
+        // Advance 20 s (4 more 5 s polls): still before the 30 s flush, yet live page sees every point and stays non-stale
+        for (int i = 0; i < 4; i++) {
+            time.advance(5_000);
+            check(tr.poll(), "poll " + i);
+            ChargeLog.Trace snap = ChargeSessions.live(tr.log(), dir.toFile(), time.wall);
+            check(snap != null && snap.points.size() == i + 2, "live snapshot advances between flushes: " + (snap == null ? -1 : snap.points.size()));
+            ChargeShow.Choice ch = ChargeShow.choose(snap, 0, 0, java.util.Collections.emptyList(), start -> null);
+            ChargeShow.Page page = ChargeShow.of(ch, ch.summary, null, time.wall, 100.0, java.util.TimeZone.getTimeZone("UTC"));
+            check(page.live && !page.stale, "live page stays Charging between 30 s flushes at +" + ((i + 1) * 5) + " s");
+        }
+        eq(1, tr.log().flushes());   // no extra disk flush during the first 25 s
+        // Run the rest of the 1-hour charge (3580 s remaining)
+        check(tick(tr, time, 3580), "runs full hour");
+        int flushesBeforeClose = tr.log().flushes();
+        check(flushesBeforeClose <= 125 && flushesBeforeClose >= 115, "1 h flushes expected ~121, got " + flushesBeforeClose);
+        eq(0, store.writes);
+        // Unplug to close and verify summary totals match 7.1 kW * 1 h
+        car.unplugged();
+        check(tick(tr, time, 5), "first unplug read");
+        check(!tick(tr, time, 5), "second unplug ends session");
+        check(tr.log().flushes() <= 125, "total flushes including close <= 125: " + tr.log().flushes());
+        check(ChargeLive.trace(dir.toFile()) == null, "live trace cleared on close");
+        List<ChargeLog.Summary> list = summaries(dir);
+        eq(1, list.size());
+        near(7.1, list.get(0).carKwh, 0.05);
+
+        // 2) Simulated 1 h wait: 29 min waiting for plug + 1 h plugged waiting for current -> 0 flushes, 0 store writes
+        Path waitDir = temp();
+        Car waitCar = new Car();
+        waitCar.unplugged();
+        Time waitTime = new Time();
+        store.writes = 0;
+        store.waitMin = 30;
+        store.plugHours = 12;
+        ChargeTracker wtr = tracker(waitCar, waitTime, store, waitDir);
+        check(wtr.begin(ChargeTracker.HANDOVER), "hand-over starts plug wait");
+        eq(ChargeRules.State.WAITING_FOR_PLUG, wtr.state());
+        check(tick(wtr, waitTime, 25 * 60), "waits for plug 25 min");
+        waitCar.plugged();
+        check(tick(wtr, waitTime, 60 * 60), "waits plugged for 1 h");
+        eq(ChargeRules.State.PLUGGED, wtr.state());
+        eq(0, wtr.log().flushes());
+        eq(0, store.writes);
+        wtr.stop(ChargeRules.Reason.TURNED_OFF);
+
+        // 3) Live status record in memory: fresh reads live, >15 s or cleared reads off
+        String rec = new ChargeRecord("TRACKING", BASE_WALL, 10_000, 1, "Charging tracker \u00b7 7.1 kW \u00b7 5 min", "0.6 kWh in").encode();
+        ChargeLive.setRecord(rec);
+        check(ChargeRecord.live(ChargeLive.record(), 25_000, 1) != null, "fresh within 15 s");
+        check(ChargeRecord.live(ChargeLive.record(), 25_001, 1) == null, "stale after 15 s");
+        ChargeLive.clear();
+        check(ChargeRecord.live(ChargeLive.record(), 10_000, 1) == null, "cleared reads off immediately");
+
+        // 4) F7: hold reason is stored alongside holdWall and cleared together on unplug
+        Path holdDir = temp();
+        Car holdCar = new Car();
+        Time holdTime = new Time();
+        Store holdStore = new Store();
+        ChargeTracker htr = tracker(holdCar, holdTime, holdStore, holdDir);
+        check(htr.begin(ChargeTracker.OPEN), "open while charging");
+        check(tick(htr, holdTime, 5), "starts tracking");
+        eq(ChargeRules.State.TRACKING, htr.state());
+        // Car reports finished
+        holdCar.battery = "0x201501";
+        holdCar.status = "0";
+        check(tick(htr, holdTime, 5), "first done read");
+        check(!tick(htr, holdTime, 5), "second done read finishes session");
+        check(holdStore.hold > 0, "holdWall stored after FINISHED");
+        eq("FINISHED", holdStore.holdReason);
+        // Unplug through ChargeWatch clears both holdWall and holdReason together
+        ChargeWatch watch = new ChargeWatch(holdCar, () -> holdTime.t, () -> holdTime.wall, holdStore, () -> {});
+        holdCar.unplugged();
+        holdTime.advance(10_000);
+        watch.tick();
+        holdTime.advance(10_000);
+        watch.tick();
+        eq(0L, holdStore.hold);
+        eq(null, holdStore.holdReason);
+        // Exit while waiting records EXIT hold reason even with no session
+        Car waitExitCar = new Car();
+        waitExitCar.unplugged();
+        ChargeTracker etr = tracker(waitExitCar, holdTime, holdStore, temp());
+        check(etr.begin(ChargeTracker.HANDOVER), "waiting for plug");
+        etr.stop(ChargeRules.Reason.EXIT);
+        check(holdStore.hold > 0, "holdWall stored after Exit while waiting");
+        eq("EXIT", holdStore.holdReason);
     }
 }
 

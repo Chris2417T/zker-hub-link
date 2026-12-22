@@ -492,6 +492,9 @@ final class PowerBar {
             return cur;
         }
         double at = cur + (target - cur) * (1 - Math.exp(-(double) dtMs / tauMs));
+        if (Math.abs(target - at) <= Theme.POWER_SNAP) {
+            return target;
+        }
         return Math.max(Math.min(cur, target), Math.min(Math.max(cur, target), at));
     }
 

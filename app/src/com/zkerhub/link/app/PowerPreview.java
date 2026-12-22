@@ -20,6 +20,7 @@ final class PowerPreview extends View {
     private HudWindow own;
     private boolean playing;
     private boolean mirror;
+    private Runnable onState;
     private long start;
     private Map<String, ?> stored;
     /** The Screen page's form: the centre-screen bar or meter alone, from its own draw and plate. */
@@ -62,6 +63,11 @@ final class PowerPreview extends View {
         return playing;
     }
 
+    /** Called whenever the demo starts or stops so the Preview button updates its label. */
+    void onState(Runnable r) {
+        onState = r;
+    }
+
     /** Which form the tile draws: the centre screen's ({@code screen}, the Power bar > Screen page) or the HUD's (the other two pages). */
     void form(boolean screen) {
         if (screenForm != screen) {
@@ -84,7 +90,6 @@ final class PowerPreview extends View {
         int[] area = HudPlaces.area(settings);
         hud.setArea(area, HudPlaces.insets(settings), false);
         hud.signShown(false);
-        hud.carLayer(mode);
         int[] box = PowerHud.box(settings, mode);
         double a = playing ? glide.accel() : Theme.POWER_PREVIEW_ACCEL_PCT / (double) Theme.PERCENT;
         double r = playing ? glide.regen() : look.regenLen / (double) Theme.PERCENT;
@@ -137,6 +142,9 @@ final class PowerPreview extends View {
             own.openAt(0, 0, HudLayout.clampSize(0));
         }
         frames.start();
+        if (onState != null) {
+            onState.run();
+        }
         tick();
     }
 
@@ -167,6 +175,9 @@ final class PowerPreview extends View {
         }
         if (was && stored != null) {
             show(stored);
+        }
+        if (was && onState != null) {
+            onState.run();
         }
     }
 

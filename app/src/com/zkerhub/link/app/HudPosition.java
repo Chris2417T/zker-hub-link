@@ -72,6 +72,8 @@ final class HudPosition implements Hold {
                 if (pad.onHud()) {
                     push(HudModes.Move.NONE);
                     HudPosition.this.moved.run();
+                } else {
+                    DriveService.refreshScreenPosition();
                 }
             }
 

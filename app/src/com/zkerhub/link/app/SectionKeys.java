@@ -45,7 +45,7 @@ final class SectionKeys {
             SettingsCodec.HUD_SIG_AW, SettingsCodec.HUD_SIG_AH, SettingsCodec.HUD_SIG_SHAPE, SettingsCodec.HUD_SIG_COLOUR,
             SettingsCodec.HUD_SIG_SWEEP_EDGE, SettingsCodec.HUD_SIG_LEN, SettingsCodec.SIGNAL_OP_HUD, SettingsCodec.HUD_MATCH_HEIGHT, SettingsCodec.HUD_MATCH_DISTANCE},
         // Display: HUD (the visible area), Layout, Rail, Quick button
-        {SettingsCodec.HUD_INSET_LEFT, SettingsCodec.HUD_INSET_TOP, SettingsCodec.HUD_INSET_RIGHT, SettingsCodec.HUD_INSET_BOTTOM},
+        {SettingsCodec.HUD_INSET_LEFT, SettingsCodec.HUD_INSET_TOP, SettingsCodec.HUD_INSET_RIGHT, SettingsCodec.HUD_INSET_BOTTOM, SettingsCodec.HUD_AREA_FULL},
         {SettingsCodec.HUD_CAR_BLOCKAGE},
         {SettingsCodec.SHOW_OVER_OWN, SettingsCodec.SHOW_AGE, SettingsCodec.SHOW_IN_P, SettingsCodec.OPACITY, SettingsCodec.RAIL_SIZE, SettingsCodec.RAIL_EXPANDED,
             SettingsCodec.SNAP, SettingsCodec.TAB_LOOK},

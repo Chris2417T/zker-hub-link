@@ -1,3 +1,33 @@
+## 1.0.0
+Fixed
+- Car readings (and all other screens): no longer shrink on a car day/night switch when App Lab resets display density.
+- Power bar > Screen: settings now split across two columns instead of staying glued to the first column.
+- Display > Layout: the Position fine-adjustment numbers now update immediately when selecting an element, dragging, or switching HUD mode.
+- Power bar (single-side meters): glides as one continuous signed value across 0 so crossing between PWR and CHG has no resistance or pause.
+- About page: Credits now stays on the right column when Developer mode is turned on.
+- Charging page: switches immediately to live charging when charging begins while viewing This charge, adds breathing room below the Charger/Provider labels, and balances the top/bottom gap on expanded month column headers.
+- Live previews (Power bar, Turn signals, Blind spot): show only the selected design style without the HUD layout car boxes, and Preview buttons now switch to Stop while running everywhere.
+- Display > Layout: moved "Car environment" to the bottom inside of its box so it is no longer blocked by "BLOCKED BY CAR", and aligned the three Navigation info rows (Turn, street / Minimap / Arrival) flush edge-to-edge with zero overlap.
+- Guided setup: narrowed the explanation and preview side columns so the middle column gets over half the screen width instead of being squeezed.
+- Speed cameras: mobile camera sites now default to Show so all camera types (Fixed, Red-light, Mobile, and My cameras) alert by default, while keeping individual switches/modes in Speed limit > Cameras.
+- Map editor: tapping the My location button when zoomed out now zooms into the car's current location (and keeps your zoom if already zoomed in closer).
+- Storage wear reduction (charging, GPS, and Layout): live charging status and curves stay in memory with 30 s trace flushes instead of writing every 5 s; last GPS position is stored in its own file at most every 2 min and 100 m moved (plus once on drive end); Layout canvas drags and Position pad holds save once on release instead of on every movement.
+- Charging tracker: removed the unused notification Stop button (keeping Open), fixed the Charging page so it never restarts a finished or exited charge while still starting live if charging begins with no hold, and updated hold text to distinguish "Charge finished" from "Off until you unplug".
+Changed
+- Charging watch: adaptive background polling checks every 5 s while parked in P and every 2 s once a charger is connected (waiting to start), cutting startup delay from 10–20 s down to 2–4 s.
+- Display > Layout: refreshed the car HUD preview with a rear-view white Zeekr 7X graphic, viewfinder corner-bracket markers, converging lane guides, a warm amber keep-out band, and the "Gear / Speed" label.
+- Sprint timer: Round pod is now the default overlay shape, and Panel uses a single default size (drag the corner handle to resize, like Round pod) instead of Small / Medium / Large presets.
+- Release builds are no longer debuggable by default (use --debug for debuggable builds) and drop the -debug filename suffix; --debug writes build-info-debug.json so it never overwrites build-info.json or blocks publish.sh. Debug builds seed sample charging history on a fresh install for testing.
+- About page: moved Developer mode and its switches/readouts into a separated section at the bottom under a "Developer mode" card, and hid the UI size option.
+- Power bar (Changes with level): blue PWR acceleration now transitions into amber at ~31% and into full red from 75% to 100% without passing through green.
+- Display > HUD: yellow HUD visible-area border now shows corner brackets only by default, with a "Full yellow box" toggle in Display > HUD.
+- HUD mode shift glide: matched duration (600 ms) and quadratic ease-out curve to the Zeekr 7X's native HUD shift animation.
+- Settings & Charging header: the horizontal tab rule now spans end-to-end from after the app icon/title to before the right-side button, breaking only under the active tab.
+- Guided setup: added animated Quick gesture tips on the starting page (double-tap sign to mark camera with real Camera+ badge, double-tap Quick button to open app, tap & hold sign with real nudge + jiggle + drag, and tap Power bar to minimize), moved the Start / Continue / Close buttons under the left explanation column, removed the unused right-hand sign previews on the Start page, and standardized Step 2's preview buttons below the preview tile.
+- Power bar preview animation: continuous rise, deceleration dip, and re-acceleration to 100% without pausing at 30%.
+- Speed limit number roll: slowed down (~36%) so limit changes are easier to spot on the HUD.
+- Speed cameras: added a tip on Quick actions that double-tapping the speed limit sign marks a camera right away.
+
 ## 0.21.8
 Changed
 - Share QR opens the page on GitHub; public builds have Share.

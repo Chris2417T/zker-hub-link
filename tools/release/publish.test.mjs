@@ -38,7 +38,7 @@ function setup({ mutate = () => {}, ghAuth = true, releaseExists = false } = {})
     git(repo, ['-c', 'user.name=t', '-c', 'user.email=t@example.test', 'commit', '-q', '-m', 'first']);
     const head = git(repo, ['rev-parse', 'HEAD']);
     const info = {
-        versionName: V, commit: head.slice(0, 7), dirty: false, apk: APK, bytes: 9,
+        versionName: V, commit: head.slice(0, 7), dirty: false, debuggable: false, apk: APK, bytes: 9,
         sha256: crypto.createHash('sha256').update('apk-bytes').digest('hex'),
     };
     const writeInfo = (o) => fs.writeFileSync(path.join(repo, 'app/build/build-info.json'), JSON.stringify(o, null, 4));
@@ -76,6 +76,23 @@ refuses('a dirty work tree', { mutate: ({ repo }) => fs.writeFileSync(path.join(
 refuses('no build-info', { mutate: ({ repo }) => fs.rmSync(path.join(repo, 'app/build/build-info.json')) }, /missing/);
 refuses('build of another commit', { mutate: ({ info, writeInfo }) => writeInfo({ ...info, commit: 'abcdef0' }) }, /commit/);
 refuses('a dirty build', { mutate: ({ info, writeInfo }) => writeInfo({ ...info, dirty: true }) }, /dirty/);
+refuses('a debuggable build', { mutate: ({ info, writeInfo }) => writeInfo({ ...info, debuggable: true }) }, /debuggable/);
+refuses('missing debuggable field', { mutate: ({ info, writeInfo }) => { const { debuggable, ...rest } = info; writeInfo(rest); } }, /debuggable/);
+refuses('a -debug.apk filename', {
+    mutate: ({ repo, info, writeInfo }) => {
+        const dbg = `zker-${V}-debug.apk`;
+        fs.writeFileSync(path.join(repo, 'app/build', dbg), 'apk-bytes');
+        writeInfo({ ...info, apk: dbg });
+    },
+}, /debug build/);
+refuses('AndroidManifest.xml with debuggable=true', {
+    mutate: ({ repo, info, writeInfo }) => {
+        fs.writeFileSync(path.join(repo, 'app/AndroidManifest.xml'), '<manifest><application android:debuggable="true"/></manifest>\n');
+        git(repo, ['add', '-A']);
+        git(repo, ['-c', 'user.name=t', '-c', 'user.email=t@example.test', 'commit', '-q', '-m', 'manifest']);
+        writeInfo({ ...info, commit: git(repo, ['rev-parse', '--short=7', 'HEAD']) });
+    },
+}, /debuggable="true"/);
 refuses('a missing APK', { mutate: ({ repo }) => fs.rmSync(path.join(repo, 'app/build', APK)) }, /not in app\/build/);
 refuses('a wrong sha256', { mutate: ({ info, writeInfo }) => writeInfo({ ...info, sha256: '0'.repeat(64) }) }, /sha256/);
 refuses('a build of another version', { mutate: ({ info, writeInfo }) => writeInfo({ ...info, versionName: '9.9.9' }) }, /version/);
@@ -134,3 +151,63 @@ test('--no-release pushes but creates no release', () => {
     assert.ok(log.includes(`git -C ${dest} push origin main`));
     assert.equal(log.filter((l) => l.startsWith('gh release create')).length, 0);
 });
+
+// ---- F8: build-info.json (release) vs build-info-debug.json (--debug) ----
+test('F8: release then debug on same commit -> dry-run passes, names release APK, notes debug APK not published', () => {
+    const dbg = `zker-hub-link-${V}-1020300-debug.apk`;
+    const s = setup({
+        mutate: ({ repo, head }) => {
+            fs.writeFileSync(path.join(repo, 'app/build', dbg), 'debug-bytes');
+            fs.writeFileSync(path.join(repo, 'app/build/build-info-debug.json'), JSON.stringify({
+                versionName: V, commit: head.slice(0, 7), dirty: false, debuggable: true, apk: dbg, bytes: 11,
+                sha256: crypto.createHash('sha256').update('debug-bytes').digest('hex'),
+            }, null, 4));
+        },
+    });
+    const r = s.publish(['--dry-run', '--dest', path.join(tmp(), 'public')]);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, new RegExp(`Note: debug APK\\(s\\) found in app/build \\(${dbg}\\) — not published\\.`));
+    assert.match(r.stdout, new RegExp(`Dry run: checks and export passed.*${APK}`));
+    assert.ok(!r.stdout.includes(`gh release create v${V} ${dbg}`));
+});
+
+test('F8: debug then release on same commit -> dry-run passes and names release APK', () => {
+    const dbg = `zker-hub-link-${V}-1020300-debug.apk`;
+    const s = setup({
+        mutate: ({ repo, info, writeInfo, head }) => {
+            fs.writeFileSync(path.join(repo, 'app/build', dbg), 'debug-bytes');
+            fs.writeFileSync(path.join(repo, 'app/build/build-info-debug.json'), JSON.stringify({
+                versionName: V, commit: head.slice(0, 7), dirty: false, debuggable: true, apk: dbg, bytes: 11,
+                sha256: crypto.createHash('sha256').update('debug-bytes').digest('hex'),
+            }, null, 4));
+            writeInfo(info);
+        },
+    });
+    const r = s.publish(['--dry-run', '--dest', path.join(tmp(), 'public')]);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, new RegExp(`Dry run: checks and export passed.*${APK}`));
+});
+
+refuses('F8: only a debug build exists -> refuses and says to build without --debug', {
+    mutate: ({ repo, head }) => {
+        fs.rmSync(path.join(repo, 'app/build/build-info.json'));
+        const dbg = `zker-hub-link-${V}-1020300-debug.apk`;
+        fs.writeFileSync(path.join(repo, 'app/build', dbg), 'debug-bytes');
+        fs.writeFileSync(path.join(repo, 'app/build/build-info-debug.json'), JSON.stringify({
+            versionName: V, commit: head.slice(0, 7), dirty: false, debuggable: true, apk: dbg, bytes: 11,
+            sha256: crypto.createHash('sha256').update('debug-bytes').digest('hex'),
+        }, null, 4));
+    },
+}, /without --debug/);
+
+refuses('F8: stale release build plus HEAD debug build -> refuses on commit mismatch', {
+    mutate: ({ repo, info, writeInfo, head }) => {
+        writeInfo({ ...info, commit: 'abcdef0' });
+        const dbg = `zker-hub-link-${V}-1020300-debug.apk`;
+        fs.writeFileSync(path.join(repo, 'app/build', dbg), 'debug-bytes');
+        fs.writeFileSync(path.join(repo, 'app/build/build-info-debug.json'), JSON.stringify({
+            versionName: V, commit: head.slice(0, 7), dirty: false, debuggable: true, apk: dbg, bytes: 11,
+            sha256: crypto.createHash('sha256').update('debug-bytes').digest('hex'),
+        }, null, 4));
+    },
+}, /commit/);

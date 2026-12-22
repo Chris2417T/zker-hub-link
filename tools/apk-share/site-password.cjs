@@ -7,7 +7,7 @@
 // The password is stored only as a salted scrypt hash in tools/apk-share/.auth/ (ignored by git).
 const fs = require('node:fs');
 const path = require('node:path');
-const {setSitePassword, signOutEverywhere, removeSitePassword, checkPasswordStrength, MIN_PASSWORD} = require('./site-access.cjs');
+const {setSitePassword, signOutEverywhere, removeSitePassword, checkPasswordStrength, MIN_CHARS} = require('./site-access.cjs');
 
 const authDirectory = process.env.APK_SHARE_AUTH_DIR || path.join(__dirname, '.auth');
 const configured = () => fs.existsSync(path.join(authDirectory, 'site-password.json'));
@@ -39,7 +39,7 @@ async function main() {
     return;
   }
   if (command === 'set') {
-    console.log(`Choose a password of at least ${MIN_PASSWORD} characters. You will type it on the car screen, so a few short random words work well.`);
+    console.log(`Choose a password of at least ${MIN_CHARS} characters. You will type it on the car screen, so a few short random words work well.`);
     const first = await promptHidden('New password: ');
     const problem = checkPasswordStrength(first);
     if (problem) throw new Error(problem);

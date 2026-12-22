@@ -9,7 +9,7 @@ const crypto = require('node:crypto');
 const COOKIE_SECURE = '__Host-site_session';
 const COOKIE_PLAIN = 'site_session';
 const GATE_PREFIX = '/__site/';
-const MIN_PASSWORD = 10;
+const MIN_CHARS = 10;
 const MAX_PASSWORD = 256;
 const SCRYPT = {N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024};
 const SHORT_SESSION = 12 * 60 * 60 * 1000;
@@ -40,7 +40,7 @@ function hashPasswordAsync(password, salt) {
   return new Promise((resolve, reject) => crypto.scrypt(password, Buffer.from(salt, 'hex'), 32, SCRYPT, (error, key) => error ? reject(error) : resolve(key.toString('hex'))));
 }
 function checkPasswordStrength(password) {
-  if (typeof password !== 'string' || password.length < MIN_PASSWORD) return `Use at least ${MIN_PASSWORD} characters (a passphrase of several words is best).`;
+  if (typeof password !== 'string' || password.length < MIN_CHARS) return `Use at least ${MIN_CHARS} characters (a passphrase of several words is best).`;
   if (password.length > MAX_PASSWORD) return `Use at most ${MAX_PASSWORD} characters.`;
   if (/^(.)\1+$/.test(password)) return 'Do not repeat a single character.';
   return null;
@@ -260,4 +260,4 @@ function createSiteAccess(authDirectory, options = {}) {
   return {enabled, guard};
 }
 
-module.exports = {createSiteAccess, setSitePassword, signOutEverywhere, removeSitePassword, checkPasswordStrength, MIN_PASSWORD};
+module.exports = {createSiteAccess, setSitePassword, signOutEverywhere, removeSitePassword, checkPasswordStrength, MIN_CHARS};

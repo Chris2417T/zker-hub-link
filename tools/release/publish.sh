@@ -30,20 +30,40 @@ repo="$(git -C "$here" rev-parse --show-toplevel)"
 version="$(sed -n 's/^versionName=//p' "$repo/app/version.properties" | tr -d '\r')"
 [ -n "$version" ] || fail "no versionName in app/version.properties."
 info="$repo/app/build/build-info.json"
-[ -f "$info" ] || fail "$info is missing. Run bash app/build.sh first."
+if [ ! -f "$info" ]; then
+    if [ -f "$repo/app/build/build-info-debug.json" ]; then
+        fail "$info is missing (only a debug build was found). Run bash app/build.sh without --debug first."
+    fi
+    fail "$info is missing. Run bash app/build.sh first."
+fi
 jstr() { sed -n "s/.*\"$1\": *\"\([^\"]*\)\".*/\1/p" "$info" | head -n 1; }
 infoVersion="$(jstr versionName)"
 infoCommit="$(jstr commit)"
 infoApk="$(jstr apk)"
 infoSha="$(jstr sha256)"
 infoDirty="$(sed -n 's/.*"dirty": *\([a-z]*\).*/\1/p' "$info" | head -n 1)"
+infoDebuggable="$(sed -n 's/.*"debuggable": *\([a-z]*\).*/\1/p' "$info" | head -n 1)"
 head="$(git -C "$repo" rev-parse HEAD)"
 [ "$infoVersion" = "$version" ] || fail "the build is version '$infoVersion', not $version. Rebuild."
 [ -n "$infoCommit" ] && [ "${head#"$infoCommit"}" != "$head" ] || fail "the build is of commit '$infoCommit', not HEAD ${head:0:7}. Rebuild."
 [ "$infoDirty" = "false" ] || fail "the build was made from a dirty tree. Rebuild on a clean commit."
+[ "$infoDebuggable" = "false" ] || fail "the build is debuggable (or missing debuggable=false in build-info.json). Rebuild without --debug."
 apk="$repo/app/build/$infoApk"
 [ -n "$infoApk" ] && [ -f "$apk" ] || fail "the APK '$infoApk' is not in app/build."
+[ "${infoApk%-debug.apk}" = "$infoApk" ] || fail "the APK '$infoApk' is a debug build. Rebuild without --debug."
 [ "$(sha256sum "$apk" | cut -d' ' -f1)" = "$infoSha" ] || fail "the APK's sha256 does not match build-info.json. Rebuild."
+if [ -f "$repo/app/AndroidManifest.xml" ] && grep -q 'android:debuggable="true"' "$repo/app/AndroidManifest.xml"; then
+    fail "app/AndroidManifest.xml has android:debuggable=\"true\" enabled."
+fi
+aapt2Bin="${AAPT2:-}"
+if [ -z "$aapt2Bin" ] && [ -x "${ANDROID_HOME:-$HOME/Android/Sdk}/build-tools/36.0.0/aapt2" ]; then
+    aapt2Bin="${ANDROID_HOME:-$HOME/Android/Sdk}/build-tools/36.0.0/aapt2"
+fi
+if [ -n "$aapt2Bin" ] && [ -x "$aapt2Bin" ] && head -c 2 "$apk" 2>/dev/null | grep -q '^PK'; then
+    if "$aapt2Bin" dump badging "$apk" 2>/dev/null | grep -q '^application-debuggable$'; then
+        fail "the APK has android:debuggable enabled. Rebuild without --debug."
+    fi
+fi
 
 notes="$(mktemp)"
 tmpDest=''
@@ -58,6 +78,11 @@ if [ "$noRelease" -eq 0 ] && gh release view "v$version" --repo "$ghRepo" >/dev/
 fi
 
 size="$(stat -c %s "$apk")"
+debugApks=()
+while IFS= read -r d; do [ -n "$d" ] && debugApks+=("$(basename "$d")"); done < <(find "$repo/app/build" -maxdepth 1 -type f -name "zker-*${version}*-debug.apk" 2>/dev/null | sort)
+if [ "${#debugApks[@]}" -gt 0 ]; then
+    echo "Note: debug APK(s) found in app/build (${debugApks[*]}) — not published."
+fi
 message="Zker Hub Link $version"
 pushCmd="git -C $dest push origin main"
 relCmd="gh release create v$version $apk --repo $ghRepo --title \"$message\" --notes-file <changelog $version> --target main"

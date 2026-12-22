@@ -2191,6 +2191,18 @@ public final class CorrectionsTests {
         check(act.contains("geometry.xOf(") && act.contains("geometry.yOf("), "the dot is placed by the map's projection");
         check(body("CorrectionsActivity", "private void centreOnMe()").contains("mapView.centreOn("), "Me pans the map");
         check(!body("MapViewport", "void centreOn(double x, double y)").contains("scale"), "Me keeps the zoom");
+        // When zoomed out, centreOnOrZoom zooms in to the car's location; when already zoomed in closer, it keeps the closer zoom
+        v.fit();
+        v.zoom(0.5f, 500, 300);
+        double wideScale = v.scale();
+        v.centreOnOrZoom(x, y, 50);
+        eq(x, v.centreX());
+        eq(y, v.centreY());
+        check(v.scale() > wideScale, "Me zooms in when zoomed out");
+        v.zoom(3f, 500, 300);
+        double closeScale = v.scale();
+        v.centreOnOrZoom(x, y, 50);
+        eq(closeScale, v.scale());
     }
 
     private static String squash(String s) {
@@ -2276,7 +2288,7 @@ public final class CorrectionsTests {
         int l = act.indexOf("new LocationFreshness.Listener()");
         eq(squash("new LocationFreshness.Listener() { @Override public void moved() { showMe(); } }"), squash(act.substring(l, act.indexOf("});", l) + 1)));
         String view = read("src/com/zkerhub/link/app/MapView.java");
-        eq(squash("{ viewport.centreOn(x, y); invalidate();"), squash(methodBody(view, "void centreOn(double x, double y)")));
+        eq(squash("{ viewport.centreOnOrZoom(x, y, Theme.MAP_OPEN_ME_RADIUS_M); syncGrey(); invalidate();"), squash(methodBody(view, "void centreOn(double x, double y)")));
         check(!methodBody(view, "void setMe(double x, double y)").contains("viewport"), "a new dot does not move the view");
     }
 

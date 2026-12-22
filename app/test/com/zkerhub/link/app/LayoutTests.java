@@ -64,6 +64,7 @@ public final class LayoutTests {
         run("L8 (was D23 fix 1): the HUD mode card is one row, Mode with its chips then Moves with its chips, wrapping by whole chip only where the width runs out; the description moved to the notes (source pins and WrapRow lines)", LayoutTests::modeCardChips);
         run("Auto shift switches: Dynamic view shift and Navigation shift independently control HUD mode transitions", LayoutTests::shiftSwitches);
         run("CP46 F21: while Layout is open the HUD shows both arrows lit and the sprint meter's sample at the edited place, in both windows, and a running sprint keeps its picture", LayoutTests::hudWhileOpen);
+        run("F4 drag staging: 200 drag moves = 1 save for every item, out-and-back = 0, drive tick sees staged place, pad hold/slider = 1 save, Undo and teardown clean", LayoutTests::f4DragStaging);
         if (!failures.isEmpty()) {
             throw new AssertionError(failures.size() + " of " + (passed + failures.size()) + " layout cases failed: " + failures);
         }
@@ -534,9 +535,9 @@ public final class LayoutTests {
     }
 
     static void glide() throws Exception {
-        // The tokens: 400 ms (L12), cubic-bezier(0.2, 0, 0, 1)
-        eq(400L, Theme.HUD_MODE_GLIDE_MS);
-        eq(Arrays.asList(0.2f, 0f, 0f, 1f), Arrays.asList(Theme.MODE_MOVE_EASE[0], Theme.MODE_MOVE_EASE[1], Theme.MODE_MOVE_EASE[2], Theme.MODE_MOVE_EASE[3]));
+        // The tokens: 600 ms (aligned to Zeekr 7X native HUD shift), cubic-bezier(0.33, 0.67, 0.67, 1) quadratic ease-out
+        eq(600L, Theme.HUD_MODE_GLIDE_MS);
+        eq(Arrays.asList(0.33f, 0.67f, 0.67f, 1f), Arrays.asList(Theme.MODE_MOVE_EASE[0], Theme.MODE_MOVE_EASE[1], Theme.MODE_MOVE_EASE[2], Theme.MODE_MOVE_EASE[3]));
         Clock clock = new Clock();
         Anim.Glide g = new Anim.Glide(clock);
         g.snap(pl(100, 50));
@@ -546,21 +547,21 @@ public final class LayoutTests {
         eq(50f, g.y());
         // The curve against the independent one, and no overshoot at any millisecond
         float last = 100;
-        for (int ms = 0; ms <= 400; ms++) {
+        for (int ms = 0; ms <= 600; ms++) {
             clock.t = 1000 + ms;
-            double want = 100 + 600 * bezierY(0.2, 0, 0, 1, ms / 400.0);
+            double want = 100 + 600 * bezierY(0.33, 0.67, 0.67, 1, ms / 600.0);
             check(Math.abs(g.x() - want) < 0.6, "at " + ms + " ms: " + g.x() + " vs " + want);
             check(g.x() >= 100 && g.x() <= 700 && g.y() >= 50 && g.y() <= 250, "no overshoot at " + ms);
             check(g.x() >= last - 0.001, "never goes back at " + ms);
             last = g.x();
         }
         // Exact ends
-        clock.t = 1000 + 399;
-        check(g.active(), "still going at 399 ms");
-        clock.t = 1000 + 400;
+        clock.t = 1000 + 599;
+        check(g.active(), "still going at 599 ms");
+        clock.t = 1000 + 600;
         eq(700f, g.x());
         eq(250f, g.y());
-        check(!g.active(), "done at 400 ms");
+        check(!g.active(), "done at 600 ms");
         clock.t = 1000 + 5000;
         eq(700f, g.x());
         // B6: frames at 60 a second over one glide: about 24
@@ -575,7 +576,7 @@ public final class LayoutTests {
                 break;
             }
         }
-        check(frames >= 23 && frames <= 26, "frames in one glide: " + frames);
+        check(frames >= 35 && frames <= 38, "frames in one glide: " + frames);
         // B3: a second flip 200 ms in starts from the place shown, with no jump, then takes the full time
         clock.t = 10000;
         g.snap(pl(0, 0));
@@ -587,7 +588,7 @@ public final class LayoutTests {
         eq(shown, g.x());
         clock.t = 10200 + 200;
         check(g.x() > 0 && g.x() < shown, "on its way back");
-        clock.t = 10200 + 400;
+        clock.t = 10200 + 600;
         eq(0f, g.x());
         check(!g.active(), "done");
         // B4: the same target again mid-glide restarts nothing
@@ -598,7 +599,7 @@ public final class LayoutTests {
         float before = g.x();
         check(!g.to(pl(1000, 0)), "same target");
         eq(before, g.x());
-        clock.t = 20400;
+        clock.t = 20600;
         eq(1000f, g.x());
         // The place the motion takes: the same value again keeps the glide
         HudSignMotion motion = new HudSignMotion(clock);
@@ -1614,7 +1615,7 @@ public final class LayoutTests {
         // The drive's own window follows the stored settings through its preference listener as well
         check(flat(code("DriveService")).contains("hud.placeAt(box[0],box[1],prefs.hudSize(),HudModes.Move.NONE);"), "the drive places the shown mode's box");
         // The page edits the mode while it is open and gives the HUD back with one glide
-        check(flat(code("LayoutModel")).contains("voidclose(){modes.edit(null);"), "leaving returns the HUD to the car");
+        check(flat(code("LayoutModel")).contains("voidclose(){if(part!=Part.NONE){up();}modes.edit(null);"), "leaving commits any drag and returns the HUD to the car");
         check(flat(code("LayoutPage")).contains("model.close();pad.release();leaveFeed();"), "hide()");
         // A9: the page reads the switch only while visible
         check(flat(code("LayoutPage")).contains("voidstop(){"), "stop() exists");
@@ -2002,5 +2003,216 @@ public final class LayoutTests {
         String mf = flat(code("HudModeFeed"));
         check(mf.contains("newAnim.Every(Theme.Timing.CAR_MODE_FAST_POLL,poll)"),
             "HudModeFeed polls at 100 ms for fast Dynamic view and Navigation shift response");
+    }
+
+    /** Counting SharedPreferences double for testing AppPrefs drag staging (F4) on the JVM. */
+    private static final class CountingPrefs implements android.content.SharedPreferences {
+        final Map<String, Object> data = new HashMap<>();
+        int applies;
+
+        @Override public Map<String, ?> getAll() { return new HashMap<>(data); }
+        @Override public String getString(String k, String d) { Object v = data.get(k); return v instanceof String ? (String) v : d; }
+        @Override public java.util.Set<String> getStringSet(String k, java.util.Set<String> d) { return d; }
+        @Override public int getInt(String k, int d) { Object v = data.get(k); return v instanceof Integer ? (Integer) v : d; }
+        @Override public long getLong(String k, long d) { Object v = data.get(k); return v instanceof Long ? (Long) v : d; }
+        @Override public float getFloat(String k, float d) { return d; }
+        @Override public boolean getBoolean(String k, boolean d) { Object v = data.get(k); return v instanceof Boolean ? (Boolean) v : d; }
+        @Override public boolean contains(String k) { return data.containsKey(k); }
+        @Override public void registerOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener l) {}
+        @Override public void unregisterOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener l) {}
+        @Override public Editor edit() {
+            return new Editor() {
+                final Map<String, Object> put = new HashMap<>();
+                final java.util.Set<String> rem = new java.util.HashSet<>();
+                @Override public Editor putString(String k, String v) { put.put(k, v); return this; }
+                @Override public Editor putStringSet(String k, java.util.Set<String> v) { return this; }
+                @Override public Editor putInt(String k, int v) { put.put(k, v); return this; }
+                @Override public Editor putLong(String k, long v) { put.put(k, v); return this; }
+                @Override public Editor putFloat(String k, float v) { return this; }
+                @Override public Editor putBoolean(String k, boolean v) { put.put(k, v); return this; }
+                @Override public Editor remove(String k) { rem.add(k); return this; }
+                @Override public Editor clear() { data.clear(); return this; }
+                @Override public boolean commit() { apply(); return true; }
+                @Override public void apply() {
+                    applies++;
+                    for (String k : rem) { data.remove(k); }
+                    data.putAll(put);
+                }
+            };
+        }
+    }
+
+    /** F4: 200 drag moves = 1 save for every Layout item & area edge; out-and-back = 0; drive tick sees staged; pad hold & slider = 1 save; Undo & teardown leave nothing staged. */
+    private static void f4DragStaging() throws Exception {
+        AppPrefs.cancelDrag();
+        CountingPrefs backing = new CountingPrefs();
+        // Seed migrations so initial hudStored() has already migrated cleanly before we start counting drag writes
+        AppPrefs pagePrefs = new AppPrefs(backing);
+        AppPrefs drivePrefs = new AppPrefs(backing);   // separate instance, just like DriveService!
+        pagePrefs.hudStored();
+        // Enable signals, power bar, and sprint on HUD so all items can be dragged
+        Map<String, Object> init = new HashMap<>();
+        init.put(SettingsCodec.HUD_SIGNALS, true);
+        init.put(SettingsCodec.POWER_HUD, true);
+        init.put(SettingsCodec.SPRINT_HUD_ON, true);
+        pagePrefs.writeHud(init);
+        LayoutModel.Store stagedStore = PositionTargets.store(pagePrefs);
+        HudModes modes = new HudModes();
+        LayoutModel lm = new LayoutModel(stagedStore, modes, new Clock());
+        lm.open();
+        lm.touch(40f, 12f);
+
+        // 1) Sign drag: 200 moves -> 0 writes during drag, drivePrefs sees live staged place, 1 write on up(), Undo restores exact pre-drag place
+        Map<String, Object> preSignSnap = pagePrefs.snapshot();
+        int[] signBefore = lm.shown();
+        backing.applies = 0;
+        check(lm.down(signBefore[0] + signBefore[2] / 2f, signBefore[1] + signBefore[2] / 2f), "down on sign");
+        eq(LayoutModel.Part.SIGN, lm.dragging());
+        for (int i = 1; i <= 200; i++) {
+            lm.move(signBefore[0] + signBefore[2] / 2f + i * 0.5f, signBefore[1] + signBefore[2] / 2f);
+        }
+        eq(0, backing.applies);
+        check(AppPrefs.hasStaged(), "sign drag is staged");
+        int[] driveSaw = HudPlaces.box(drivePrefs.hudStored(), lm.mode());
+        check(driveSaw[0] > signBefore[0] + 50, "drive tick sees live staged sign place: " + driveSaw[0] + " vs " + signBefore[0]);
+        LayoutModel.Entry signEntry = lm.up();
+        check(signEntry != null, "sign drag produced Undo entry");
+        eq(1, backing.applies);
+        check(!AppPrefs.hasStaged(), "nothing staged after up()");
+        // Undo restores exact pre-drag sign place
+        Map<String, Object> undoBack = new HashMap<>();
+        for (String k : signEntry.keys) {
+            undoBack.put(k, preSignSnap.get(k));
+        }
+        pagePrefs.restore(undoBack);
+        lm.undone();
+        eq(signBefore[0], HudPlaces.box(drivePrefs.hudStored(), lm.mode())[0]);
+
+        // 2) Sign out-and-back (200 moves out, 200 back): 0 disk writes!
+        backing.applies = 0;
+        float sx = signBefore[0] + signBefore[2] / 2f;
+        float sy = signBefore[1] + signBefore[2] / 2f;
+        check(lm.down(sx, sy), "down for out-and-back");
+        for (int i = 1; i <= 200; i++) {
+            lm.move(sx + i * 0.5f, sy);
+        }
+        for (int i = 199; i >= 0; i--) {
+            lm.move(sx + i * 0.5f, sy);
+        }
+        eq(null, lm.up());
+        eq(0, backing.applies);
+        check(!AppPrefs.hasStaged(), "nothing staged after out-and-back");
+
+        // 3) Arrow drag: 200 moves = 1 save
+        int[] arrow0 = lm.arrows()[0];
+        backing.applies = 0;
+        check(lm.down(arrow0[0] + arrow0[2] / 2f, arrow0[1] + arrow0[3] / 2f), "down on left arrow");
+        eq(LayoutModel.Part.ARROW_LEFT, lm.dragging());
+        for (int i = 1; i <= 200; i++) {
+            lm.move(arrow0[0] + arrow0[2] / 2f + i * 0.25f, arrow0[1] + arrow0[3] / 2f + i * 0.1f);
+        }
+        eq(0, backing.applies);
+        check(lm.up() != null, "arrow drag changed");
+        eq(1, backing.applies);
+
+        // 4) Power bar drag: 200 moves = 1 save
+        int[] pwr = lm.power();
+        backing.applies = 0;
+        check(lm.down(pwr[0] + pwr[2] / 2f, pwr[1] + pwr[3] / 2f), "down on power bar");
+        eq(LayoutModel.Part.POWER, lm.dragging());
+        for (int i = 1; i <= 200; i++) {
+            lm.move(pwr[0] + pwr[2] / 2f - i * 0.25f, pwr[1] + pwr[3] / 2f);
+        }
+        eq(0, backing.applies);
+        check(lm.up() != null, "power drag changed");
+        eq(1, backing.applies);
+
+        // 5) Sprint meter drag: 200 moves = 1 save
+        int[] spr = lm.sprint();
+        check(spr != null, "sprint meter visible");
+        backing.applies = 0;
+        check(lm.down(spr[0] + spr[2] / 2f, spr[1] + spr[3] / 2f), "down on sprint meter");
+        eq(LayoutModel.Part.SPRINT, lm.dragging());
+        for (int i = 1; i <= 200; i++) {
+            lm.move(spr[0] + spr[2] / 2f + i * 0.2f, spr[1] + spr[3] / 2f);
+        }
+        eq(0, backing.applies);
+        check(lm.up() != null, "sprint drag changed");
+        eq(1, backing.applies);
+
+        // 6) Area edge drag: 200 moves = 1 save
+        int[] area = lm.area();
+        backing.applies = 0;
+        check(lm.down(area[0] - 4f, area[1] + area[3] / 2f), "down on left area edge");
+        eq(LayoutModel.Part.LEFT, lm.dragging());
+        for (int i = 1; i <= 200; i++) {
+            lm.move(area[0] - 4f - i * 0.2f, area[1] + area[3] / 2f);
+        }
+        eq(0, backing.applies);
+        check(lm.up() != null, "area edge drag changed");
+        eq(1, backing.applies);
+
+        // 7) Turn-signal band drag (edge band look): 200 moves = 1 save
+        Map<String, Object> bandLook = new HashMap<>();
+        bandLook.put(SettingsCodec.HUD_SIG_LOOK, SignalLook.SOFT);
+        pagePrefs.writeHud(bandLook);
+        int[] band = lm.bandRect(0);
+        check(band != null, "left band rect present");
+        backing.applies = 0;
+        check(lm.down(band[2] - 2f, (band[1] + band[3]) / 2f), "down on left band");
+        eq(LayoutModel.Part.BAND_LEFT, lm.dragging());
+        for (int i = 1; i <= 200; i++) {
+            lm.move(band[2] - 2f, (band[1] + band[3]) / 2f + i * 0.25f);
+        }
+        eq(0, backing.applies);
+        check(lm.up() != null, "band drag changed");
+        eq(1, backing.applies);
+
+        // 8) PositionPad held arrow (20 steps) and slider drag (50 steps): 1 save each, drive sees staged values mid-hold
+        backing.applies = 0;
+        for (int step = 1; step <= 20; step++) {
+            PositionTarget t = PositionTargets.of(stagedStore, lm.mode(), PositionTargets.ITEM_SIGN);
+            int[] at = t.at();
+            t.stage(at[0] + 1, at[1]);
+        }
+        eq(0, backing.applies);
+        check(AppPrefs.hasStaged(), "pad hold staged");
+        PositionTargets.of(stagedStore, lm.mode(), PositionTargets.ITEM_SIGN).commit();
+        eq(1, backing.applies);
+        check(!AppPrefs.hasStaged(), "pad hold committed");
+
+        backing.applies = 0;
+        PositionTarget pStart = PositionTargets.of(stagedStore, lm.mode(), PositionTargets.ITEM_POWER);
+        int p0 = pStart.at()[0];
+        int[] pSpan = pStart.span();
+        int pDir = p0 + 50 <= pSpan[1] ? 1 : -1;
+        for (int step = 1; step <= 50; step++) {
+            PositionTarget t = PositionTargets.of(stagedStore, lm.mode(), PositionTargets.ITEM_POWER);
+            t.stage(p0 + pDir * step, t.at()[1]);
+        }
+        eq(0, backing.applies);
+        PositionTargets.of(stagedStore, lm.mode(), PositionTargets.ITEM_POWER).commit();
+        eq(1, backing.applies);
+        check(!AppPrefs.hasStaged(), "pad slider committed");
+
+        // 9) Mid-drag teardown via close() commits cleanly and leaves nothing staged
+        lm.sync();
+        int[] cur = lm.shown();
+        backing.applies = 0;
+        check(lm.down(cur[0] + cur[2] / 2f, cur[1] + cur[2] / 2f), "down for close() teardown");
+        lm.move(cur[0] + cur[2] / 2f + 20f, cur[1] + cur[2] / 2f);
+        eq(0, backing.applies);
+        check(AppPrefs.hasStaged(), "staged before close()");
+        lm.close();
+        eq(1, backing.applies);
+        check(!AppPrefs.hasStaged(), "nothing staged after close()");
+
+        // 10) resetKeys() cancels any leftover staged edits first
+        Map<String, Object> stray = new HashMap<>();
+        stray.put(SettingsCodec.HUD_X, 999);
+        pagePrefs.stageHud(stray);
+        check(AppPrefs.hasStaged(), "stray staged");
+        pagePrefs.resetKeys(SettingsCodec.HUD_X);
+        check(!AppPrefs.hasStaged(), "resetKeys cleared staged");
     }
 }

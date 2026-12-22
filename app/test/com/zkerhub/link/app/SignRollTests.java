@@ -155,26 +155,26 @@ public final class SignRollTests {
         check(Arrays.equals(new int[] {5, 150}, SignRoll.numbers(5, 150, SignRoll.THROUGH)), "S3: 5 to 150 is more than 12 steps: style A");
         check(Arrays.equals(new int[] {45, 55}, SignRoll.numbers(45, 55, SignRoll.ONE_STEP)), "S1: style A is the old and the new number");
         check(SignRoll.numbers(45, 55, SignRoll.THROUGH).length == 3 && SignRoll.numbers(45, 55, SignRoll.THROUGH)[1] == 50, "S2: 45 to 55 passes 50, not 55 from 45 plus 10");
-        long[] want = {1100, 1300, 1500, 1900, 2100, 2500};
+        long[] want = {1500, 1760, 2020, 2540, 2800, 3200};
         int[] steps = {1, 2, 3, 5, 6, 12};
         for (int i = 0; i < steps.length; i++) {
             int[] list = new int[steps[i] + 1];
             check(SignRoll.duration(list) == want[i], "S4: " + steps[i] + " steps take " + want[i] + " ms, got " + SignRoll.duration(list));
         }
         SignRoll up = SignRoll.start("60", "80", SignRoll.ONE_STEP, 1000);
-        check(up != null && up.up() && up.ms == 1100, "S1: 60 to 80 goes up in 1100 ms");
+        check(up != null && up.up() && up.ms == 1500, "S1: 60 to 80 goes up in 1500 ms");
         SignRoll down = SignRoll.start("90", "60", SignRoll.ONE_STEP, 1000);
         check(down != null && !down.up(), "S1: 90 to 60 goes down");
         check(SignRoll.start("60", "60", SignRoll.ONE_STEP, 0) == null, "the same number never rolls");
         check(SignRoll.start("—", "60", SignRoll.ONE_STEP, 0) == null && SignRoll.start("60", "—", SignRoll.ONE_STEP, 0) == null, "O2: a dash is neither higher nor lower");
         check(SignRoll.start("60", "Map error", SignRoll.ONE_STEP, 0) == null, "a word never rolls");
-        check(up.at(1099) != null && up.at(1100) == null, "a finished roll is null, not time = end");
+        check(up.at(1499) != null && up.at(1500) == null, "a finished roll is null, not time = end");
         check(Math.abs(up.at(0).growScale() - 1f) < 1e-4f, "roll grow starts at 1");
         check(Math.abs(up.at(up.ms / 2).growScale() - Theme.SIGN_ROLL_GROW_SCALE) < 1e-3f, "roll grow peaks at SIGN_ROLL_GROW_SCALE midway");
         check(up.at(up.ms - 1).growScale() < 1.02f && up.at(up.ms - 1).growScale() >= 1f, "roll grow settles back to 1");
         check(Theme.SIGN_ROLL_GROW_SCALE < 1f + 2f * Theme.GLOW_WIDTH, "roll grow stays inside sign box without clipping");
         SignRoll b = SignRoll.start("45", "80", SignRoll.THROUGH, 0);
-        check(b.ms == 1700, "S4: B 45 to 80 is four steps, 1700 ms");
+        check(b.ms == 2280, "S4: B 45 to 80 is four steps, 2280 ms");
         float last = -1;
         for (int t = 0; t < b.ms; t += 10) {
             float f = b.at(t).fraction();
@@ -450,11 +450,11 @@ public final class SignRollTests {
         check(s.roll != null && s.roll.from.equals(old) && s.roll.to.equals(s.hudText) && s.roll.elapsed == 0, "S9: the roll starts at 0 in the first refresh with the new number");
         check(s.hudRoll != null && s.tabRoll == null, "rail and HUD roll, the tab is not drawn");
         check(d.c.animating(), "frames on while it rolls");
-        d.clock.t += 550;
+        d.clock.t += 750;
         s = d.state();
-        check(s.roll != null && s.roll.elapsed == 550 && d.c.animating(), "midway");
+        check(s.roll != null && s.roll.elapsed == 750 && d.c.animating(), "midway");
         // Row 8: the refresh that sees the end puts a null roll on the state and stops the frames in the same pass
-        d.clock.t += 550;
+        d.clock.t += 750;
         s = d.state();
         check(s.roll == null && s.hudRoll == null, "row 8: a finished roll is null");
         check(!d.c.animating(), "row 8: and the frames stop with it");

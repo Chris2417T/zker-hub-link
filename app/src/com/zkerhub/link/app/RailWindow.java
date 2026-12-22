@@ -472,6 +472,19 @@ final class RailWindow {
         return show(v);
     }
 
+    /** App Lab overrides density at onCreate (e.g. 2.0) but drops to physical display density (1.5) on uiMode config changes; restore it. */
+    @SuppressWarnings("deprecation")
+    static boolean restoreDensity(android.content.res.Resources r, float createDensity, int createDensityDpi) {
+        android.util.DisplayMetrics m = r.getDisplayMetrics();
+        if (createDensity <= 0f || m.density <= 0f || (m.density == createDensity && m.densityDpi == createDensityDpi)) {
+            return false;
+        }
+        m.scaledDensity = m.scaledDensity * (createDensity / m.density);
+        m.density = createDensity;
+        m.densityDpi = createDensityDpi;
+        return true;
+    }
+
     /** Removes the view at once. Safe to call twice. */
     void hide() {
         if (view == null) {

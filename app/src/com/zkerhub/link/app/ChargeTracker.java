@@ -25,6 +25,7 @@ final class ChargeTracker {
     private final ChargeReader.Source source;
     private final Clock clock;
     private final ChargeStore store;
+    private final File dir;
     private final ChargeLog log;
     private final ChargeRules.Config config = new ChargeRules.Config();
     private final ChargeRules rules = new ChargeRules(config);
@@ -49,6 +50,7 @@ final class ChargeTracker {
         this.source = source;
         this.clock = clock;
         this.store = store;
+        this.dir = dir;
         this.log = new ChargeLog(dir, store);
     }
 
@@ -78,7 +80,7 @@ final class ChargeTracker {
         long wall = clock.wall();
         ChargeReader.Reading r = ChargeReader.read(source, t, wall, true);
         if (store.holdWall() > 0) {
-            rules.restoreHold(store.holdWall());
+            rules.restoreHold(store.holdWall(), store.holdReason());
         }
         ChargeLog.Recovery rec = log.recover(wall, ChargeRules.charging(r.sample));
         log.fillOld();
@@ -88,6 +90,7 @@ final class ChargeTracker {
             head = log.read(log.traceFile(session.start()));
             tripAttempt(t, wall, true);
             rules.resumeTracking(t, session.ageMs());
+            publishLive();
             last = r;
             lastRead = t;
             readOnce = true;
@@ -194,7 +197,9 @@ final class ChargeTracker {
         if (out.ended != null) {
             close(out.ended);
         } else if (session != null && rules.state() == ChargeRules.State.TRACKING) {
-            session.add(t, r.volts, r.amps, r.kw, r.soc, r.targetSoc);
+            if (session.add(t, r.volts, r.amps, r.kw, r.soc, r.targetSoc)) {
+                publishLive();
+            }
             if (!ChargeReader.NONE.equals(r.percent)) {
                 session.state(t, r.plug, r.battery, r.status, r.percent, r.energy);
             }
@@ -215,6 +220,25 @@ final class ChargeTracker {
         head.capSource = capSource;
         checkUntil = 0;
         tripAttempt(t, wall, true);
+        publishLive();
+    }
+
+    /** Publishes an immutable snapshot of the open trace to memory so the live screen sees new readings between 30 s flushes (F1). */
+    private void publishLive() {
+        if (session == null || head == null) {
+            ChargeLive.clearTrace(dir);
+            return;
+        }
+        ChargeLog.Trace snap = new ChargeLog.Trace();
+        snap.start = head.start;
+        snap.plug = head.plug;
+        snap.late = head.late;
+        snap.capacity = head.capacity;
+        snap.capSource = head.capSource;
+        snap.points.addAll(session.points());
+        snap.states.addAll(head.states);
+        snap.endMs = session.ageMs();
+        ChargeLive.setTrace(dir, snap);
     }
 
     /**
@@ -279,16 +303,20 @@ final class ChargeTracker {
         tripUntil = 0;
         session = null;
         head = null;
+        ChargeLive.clearTrace(dir);
     }
 
     private void syncHold() {
         long stored = store.holdWall();
+        String storedReason = store.holdReason();
         if (rules.held()) {
-            if (stored != rules.holdWall()) {
-                store.setHoldWall(rules.holdWall());
+            String reason = rules.holdReason();
+            boolean sameReason = reason == null ? storedReason == null : reason.equals(storedReason);
+            if (stored != rules.holdWall() || !sameReason) {
+                store.setHold(rules.holdWall(), reason);
             }
-        } else if (stored != 0) {
-            store.setHoldWall(0);
+        } else if (stored != 0 || storedReason != null) {
+            store.setHold(0, null);
         }
     }
 
@@ -298,6 +326,7 @@ final class ChargeTracker {
         if (out.ended != null) {
             close(out.ended);
         }
+        ChargeLive.clearTrace(dir);
         syncHold();
     }
 

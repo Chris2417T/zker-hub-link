@@ -20,10 +20,8 @@ final class SprintSize {
     static final String SHORT_X = "spr_sx";
     static final String SHORT_Y = "spr_sy";
     static final String SHORT_POD = "spr_sp";
-    static final int PRESET_SMALL = 0;
-    static final int PRESET_MEDIUM = 1;
-    static final int PRESET_LARGE = 2;
-    static final int PRESET_POD = 3;
+    static final int PRESET_POD = 0;
+    static final int PRESET_CAPSULE = 1;
     /** Every sprint key starts with this; the drive sends none of them to its full re-apply (designer-02 F6, O28). */
     static final String PREFIX = "spr_";
     static final String[] KEYS = (TALL_W + "|" + TALL_H + "|" + TALL_X + "|" + TALL_Y + "|" + TALL_POD + "|"
@@ -68,7 +66,12 @@ final class SprintSize {
         }
     }
 
-    /** Medium at the default place: bottom-right of the room, which {@link SprintPlace} then clears of the rail. */
+    /** Default Round Pod at the default place: bottom-right of the room, which {@link SprintPlace} then clears of the rail. */
+    static Record podDefault() {
+        return new Record(Theme.SPRINT_POD_DEFAULT_DP, Theme.SPRINT_POD_DEFAULT_DP, Theme.FINE_MAX, Theme.FINE_MAX, true);
+    }
+
+    /** Default Capsule size at the default place. */
     static Record medium() {
         return new Record(Theme.SPRINT_PRESET_MEDIUM_DP[0], Theme.SPRINT_PRESET_MEDIUM_DP[1], Theme.FINE_MAX, Theme.FINE_MAX);
     }
@@ -101,29 +104,19 @@ final class SprintSize {
         return new int[] {Theme.SPRINT_POD_MIN_DP, hi, Theme.SPRINT_POD_MIN_DP, hi};
     }
 
-    /** A preset (0 Small, 1 Medium, 2 Large, 3 Round pod) cut to the free area. */
+    /** A preset (0 Round pod, 1 Capsule) cut to the free area. */
     static int[] preset(int which, int freeWDp, int freeHDp) {
         if (which == PRESET_POD) {
             int[] lim = podLimits(freeWDp, freeHDp);
             int s = snap(Theme.SPRINT_POD_DEFAULT_DP, lim[0], lim[1]);
             return new int[] {s, s};
         }
-        int[] p = which == PRESET_SMALL ? Theme.SPRINT_PRESET_SMALL_DP : which == PRESET_MEDIUM ? Theme.SPRINT_PRESET_MEDIUM_DP : Theme.SPRINT_PRESET_LARGE_DP;
-        return cut(p[0], p[1], limits(freeWDp, freeHDp));
+        return cut(Theme.SPRINT_PRESET_MEDIUM_DP[0], Theme.SPRINT_PRESET_MEDIUM_DP[1], limits(freeWDp, freeHDp));
     }
 
-    /** Which preset (0 Small, 1 Medium, 2 Large, 3 Round pod) matches {@code r} at this free area, or {@link Theme#NO_CHIP} if custom. */
+    /** Which shape preset (0 Round pod, 1 Capsule) {@code r} uses. */
     static int presetIndex(Record r, int freeWDp, int freeHDp) {
-        if (r.pod) {
-            return PRESET_POD;
-        }
-        for (int i = 0; i < PRESET_POD; i++) {
-            int[] p = preset(i, freeWDp, freeHDp);
-            if (r.w == p[0] && r.h == p[1]) {
-                return i;
-            }
-        }
-        return (int) Theme.NO_CHIP;
+        return r.pod ? PRESET_POD : PRESET_CAPSULE;
     }
 
     /** Whether the free height is the tall window's (the bars hidden): the tall record is used. */
@@ -156,7 +149,7 @@ final class SprintSize {
         boolean useTall = mine || !other ? tall : !tall;
         String[] k = useTall ? new String[] {TALL_W, TALL_H, TALL_X, TALL_Y, TALL_POD} : new String[] {SHORT_W, SHORT_H, SHORT_X, SHORT_Y, SHORT_POD};
         Record d = medium();
-        boolean pod = flag(store, k[4]);
+        boolean pod = (!mine && !other) || flag(store, k[4]);
         int[] size;
         if (pod) {
             int[] lim = podLimits(freeWDp, freeHDp);

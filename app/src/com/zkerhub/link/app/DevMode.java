@@ -6,12 +6,12 @@ package com.zkerhub.link.app;
  * only say so and never turn it off (the switch does that).
  */
 final class DevMode {
-    static final String NOTE = "Turning this off hides Car readings and the test switches again.";
+    static final String NOTE = "Turning this off hides Car readings and all developer options below.";
     static final String KEEP_LABEL = "Keep the sign when the screen sleeps";
     static final String KEEP_NOTE = "For testing. Off: sleep ends the sign.";
     static final String KEEP_CHECKS_LABEL = "Keep screen tests while driving";
     static final String KEEP_CHECKS_NOTE = "For supervised testing only: screen checks keep running while the car moves.";
-    static final String OFF_LABEL = "Car readings on the home screen";
+    static final String OFF_LABEL = "Developer mode";
 
     /** What one tap did: whether developer mode is now on, and the line to show under the version (empty for none). */
     static final class Result {

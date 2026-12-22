@@ -36,7 +36,6 @@ final class SignalPreview extends View {
         hud.signalFrozen(true);
         hud.bsmFrozen(true);
         hud.signShown(false);
-        hud.carLayer(HudMode.STANDARD);
         if (bsmOnly) {
             hud.signals(false, false);
             hud.bsmConfig(bsmCfg.withOn(true));

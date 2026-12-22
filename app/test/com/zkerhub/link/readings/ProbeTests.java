@@ -2380,6 +2380,7 @@ public final class ProbeTests {
             check(!m.contains(part), "manifest must not contain " + part);
         }
         check(m.contains("android:allowBackup=\"false\"") && m.contains("android:usesCleartextTraffic=\"false\""), "backup and cleartext off");
+        check(!m.contains("android:debuggable=\"true\""), "manifest must not hardcode debuggable=true");
         Set<String> queried = new HashSet<>();
         Matcher qm = Pattern.compile("<package android:name=\"([^\"]+)\"").matcher(m);
         while (qm.find()) {
@@ -5191,6 +5192,7 @@ public final class ProbeTests {
         APP_NON_UI.put("ChargeReader", "the car's charging ids and the plug and battery codes: data, not looks");
         APP_NON_UI.put("ChargeTrip", "the car's Trip 2 figures: the ranges a reading must be in, the car's 255 for no value and the 24 h age are rules on data, not looks");
         APP_NON_UI.put("ChargeShare", "compact binary and base64url encoder for shareable charging QR payload: wire format, no looks");
+        APP_NON_UI.put("DebugChargeSamples", "debug-only sample charging sessions seeded once on first launch of a --debug build");
         APP_NON_UI.put("QrMatrix", "pure-Java ISO 18004 QR code encoder: Reed-Solomon and QR matrix maths, no looks");
         APP_NON_UI.put("CarFeed", "the car's sensor IDs, gear codes and the m/s to km/h factor: data, not looks");
         APP_NON_UI.put("QuickItems", "the 13 quick-button items: volume and margin steps, item counts and list sizes are rules, not looks");

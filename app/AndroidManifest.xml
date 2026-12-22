@@ -29,7 +29,7 @@
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
     </queries>
-    <application android:name="com.zkerhub.link.readings.ProbeApp" android:label="Zker Hub Link" android:icon="@mipmap/ic_launcher" android:theme="@style/ZkerTheme" android:allowBackup="false" android:usesCleartextTraffic="false" android:debuggable="true">
+    <application android:name="com.zkerhub.link.readings.ProbeApp" android:label="Zker Hub Link" android:icon="@mipmap/ic_launcher" android:theme="@style/ZkerTheme" android:allowBackup="false" android:usesCleartextTraffic="false">
         <!-- Car readings: no launcher icon since S61; the Speed Limit screen's "Car readings" button opens it, in developer mode only (S137, S140). -->
         <activity android:name="com.zkerhub.link.readings.MainActivity" android:theme="@style/ZkerTheme" android:exported="true" android:screenOrientation="unspecified" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode" />
         <!-- Speed Limit: the one launcher icon and screen (DECISIONS S46, S61). -->

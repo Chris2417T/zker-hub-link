@@ -232,7 +232,7 @@ final class CameraPage {
         actionNote.setVisibility(View.GONE);
         actionBox.addView(actionNote, Ui.below(context, -1));
         right.addView(camRow(widgets.wide("Quick actions",
-                "Test the chosen look & voice on screen and HUD, mark your current GPS spot, or clear muted cameras",
+                "Tip: double-tap the speed limit sign on the centre screen to mark a camera right away (even when tucked at the edge).",
                 actionBox)), Ui.cardBelow(context, -1));
 
         // My cameras summary card with direct button to Map editor > Edits tab
@@ -579,6 +579,19 @@ final class CameraPage {
                 int y = Math.max(0, Math.min(Theme.PERCENT, down));
                 prefs.putNumber(keyX, x);
                 prefs.putNumber(keyY, y);
+            }
+
+            @Override
+            public void stage(int across, int down) {
+                Map<String, Object> w = new HashMap<>();
+                w.put(keyX, Math.max(0, Math.min(Theme.PERCENT, across)));
+                w.put(keyY, Math.max(0, Math.min(Theme.PERCENT, down)));
+                prefs.stageHud(w);
+            }
+
+            @Override
+            public void commit() {
+                prefs.commitDrag();
             }
 
             @Override

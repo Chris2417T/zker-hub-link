@@ -313,7 +313,10 @@ public final class HomeCardsTests {
         // the status line: only for a running tracker, off in Settings, or a hold
         eq("", HomeCards.statusLine(true, 0, null));
         eq("Off in Settings", HomeCards.statusLine(false, 0, null));
-        eq("Stopped for this charge", HomeCards.statusLine(true, 5, null));
+        eq("Off until you unplug", HomeCards.statusLine(true, 5, null));
+        eq("Off until you unplug", HomeCards.statusLine(true, 5, "EXIT", null));
+        eq("Charge finished", HomeCards.statusLine(true, 5, "FINISHED", null));
+        eq("Charge finished", HomeCards.statusLine(true, 5, "FINISHED_FALLBACK", null));
         check(HomeCards.statusLine(true, 0, new String[] {"Charging tracker · 62 %", "x"}).startsWith("Tracking"), "the tracker's words");
         // shrinking: 34 sp when they fit, down to 22, all values the same size, then the columns narrow
         String[][] three = {{"+25.9 %", "54.1 → 80 %"}, {"28.5 kWh", "from the charger"}, {"7 min", "duration"}};

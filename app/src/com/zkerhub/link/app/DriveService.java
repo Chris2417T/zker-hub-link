@@ -177,6 +177,21 @@ public final class DriveService extends Service {
         return d == null ? null : d.markCameraHere();
     }
 
+    /** Applies staged or saved centre-screen rail and floating power-bar places immediately during a pad drag (F4). */
+    static void refreshScreenPosition() {
+        DriveService d = activeDrive;
+        if (d == null || d.controller == null) {
+            return;
+        }
+        Options options = d.prefs.options();
+        d.placer.apply(options);
+        if (d.powerWindow != null) {
+            PowerBar.Look bar = d.prefs.powerLook();
+            boolean awake = d.getSystemService(PowerManager.class).isInteractive();
+            d.applyPower(bar, awake, d.hudBarWanted(bar, awake));
+        }
+    }
+
     /**
      * True for a stored change that only touches the rail's list: it must not run the full re-apply, and never restarts or
      * reverses a motion (S96 C6).
@@ -642,6 +657,7 @@ public final class DriveService extends Service {
             hud.bsmConfig(bsmCfg.withOn(bsm));
             hud.power(hudBar, bar, prefs.hudPowerBox(HudModes.shared().shown()));
             hud.sprint(meter != null, meter, sprintPic);
+            HudWindow.guideFull(prefs.hudAreaFull());
             hud.area(prefs.hudArea(), prefs.hudInsets());
             hud.placeAt(box[0], box[1], prefs.hudSize(), HudModes.Move.NONE);
         } else {
@@ -652,6 +668,7 @@ public final class DriveService extends Service {
             hud.bsmConfig(bsmCfg.withOn(bsm));
             hud.power(hudBar, bar, prefs.hudPowerBox(HudModes.shared().shown()));
             hud.sprint(meter != null, meter, sprintPic);
+            HudWindow.guideFull(prefs.hudAreaFull());
             hud.area(prefs.hudArea(), prefs.hudInsets());
             hud.openAt(box[0], box[1], prefs.hudSize());
         }
@@ -1142,6 +1159,7 @@ public final class DriveService extends Service {
             inputs.stop();
             inputs = null;
         }
+        ApproxLocation.flush(this);
         if (modeListener != null) {
             HudModes.shared().unlisten(modeListener);
             modeListener = null;

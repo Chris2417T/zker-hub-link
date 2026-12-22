@@ -85,7 +85,7 @@ final class ChargeAbout {
         boolean tracking = store.enabled() && note != null;
         String[] live = tracking ? note : null;
         show(tracker, HomeCards.trackerState(store.enabled(), store.holdWall(), store.failure(), live),
-                ChargeText.trackerLine(store.enabled(), store.holdWall(), store.failure(), live));
+                ChargeText.trackerLine(store.enabled(), store.holdWall(), store.holdReason(), store.failure(), live));
         boolean driving = DriveService.running();
         show(drive, HomeCards.driveState(driving, GpsInputs.permitted(context), android.provider.Settings.canDrawOverlays(context)),
                 ChargeText.driveLine(driving, app.devMode() && app.keepSign()));

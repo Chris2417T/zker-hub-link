@@ -459,7 +459,7 @@ public final class PowerControlsTests {
                 loops[1]++;
             }
         });
-        // G1: a one-side look drawn with accel 0.6, then regen 0.4: the new side starts at 0 and glides, one glide to the value
+        // G1: a one-side look drawn with accel 0.6, then regen 0.4: glides continuously across 0 from +0.6 to -0.4 without jumping
         g.oneSide(true);
         g.to(0.6, 0);
         now[0] += Theme.POWER_GLIDE_MS + 1;
@@ -467,15 +467,17 @@ public final class PowerControlsTests {
         eq(0.6, g.accel());
         g.to(0, 0.4);
         eq(0.0, g.regen());
-        eq(0.0, g.accel());
+        eq(0.6, g.accel());
         now[0] += Theme.POWER_GLIDE_MS / 2;
-        check(g.regen() > 0 && g.regen() < 0.4 && g.accel() == 0, "mid-glide the new side is between 0 and its value: " + g.regen());
+        check(g.accel() > 0 && g.accel() < 0.6 && g.regen() == 0, "halfway from +0.6 to -0.4 is +0.1: " + g.accel());
+        now[0] += Theme.POWER_GLIDE_MS / 4;
+        check(g.regen() > 0 && g.regen() < 0.4 && g.accel() == 0, "past 0 the new side is between 0 and its value: " + g.regen());
         now[0] += Theme.POWER_GLIDE_MS;
         eq(0.4, g.regen());
-        // and back
+        // and back seamlessly across 0 from -0.4 to +0.7
         g.to(0.7, 0);
         eq(0.0, g.accel());
-        eq(0.0, g.regen());
+        eq(0.4, g.regen());
         now[0] += Theme.POWER_GLIDE_MS + 1;
         eq(0.7, g.accel());
         // the same side again glides from where it is, not from 0

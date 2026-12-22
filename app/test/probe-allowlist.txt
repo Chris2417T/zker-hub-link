@@ -277,6 +277,7 @@ android/util/DisplayMetrics#<init>
 android/util/DisplayMetrics#density
 android/util/DisplayMetrics#densityDpi
 android/util/DisplayMetrics#heightPixels
+android/util/DisplayMetrics#scaledDensity
 android/util/DisplayMetrics#widthPixels
 android/util/Range
 android/util/Range#getLower

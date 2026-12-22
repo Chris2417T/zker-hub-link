@@ -8,8 +8,8 @@ sibling project (F266). Its design and limits are in that project's `SITE_PASSWO
 
 Needs Node.js and `cloudflared` (both already installed on this PC).
 
-1. Build the APK (commit first, so the build isn't marked "dirty"). The page serves whichever APK
-   `app/build/build-info.json` names, under its versioned name, and shows its version and build number:
+1. Build the release APK (commit first, so the build isn't marked "dirty"). The page serves whichever release APK
+   `app/build/build-info.json` names as its main download, under its versioned name, and shows its version and build number (`--debug` writes `build-info-debug.json` and never replaces the main download):
 
    ```bash
    bash app/build.sh
@@ -41,7 +41,7 @@ Needs Node.js and `cloudflared` (both already installed on this PC).
    screen shows the same version and build number.
 6. Stop both (Ctrl+C in each terminal) as soon as the car has the file.
 
-The page also has a collapsed **Older builds (N)** list (no JavaScript) of earlier clean builds from `app/build`: version, build number, size, built date, SHA-256 and a download link. Dirty builds, `aligned.apk`, `unsigned.apk` and `.idsig` files are left out, and at most 20 are shown (`Older builds (20 of 25)`). The page and the list are read again on every page load and download, so a new build shows up without restarting the server (a file is hashed again only when its size or modification time changes). If `build-info.json` can't be read while the server runs, the page says "No build available" and downloads return 404; the server still refuses to start without it. Older downloads use the same one-time token as the newest. `app/build.ps1` now keeps the 10 newest APKs (it was 3).
+The page also has a collapsed **Older builds (N)** list (no JavaScript) of earlier clean builds (and any same-version `-debug.apk`, marked `(debug)`) from `app/build`: version, build number, size, built date, SHA-256 and a download link. Dirty builds, `aligned.apk`, `unsigned.apk` and `.idsig` files are left out, and at most 20 are shown (`Older builds (20 of 25)`). The page and the list are read again on every page load and download, so a new build shows up without restarting the server (a file is hashed again only when its size or modification time changes). If `build-info.json` can't be read while the server runs, the page says "No build available" and downloads return 404; the server still refuses to start without it. Older downloads use the same one-time token as the newest. `app/build.sh` keeps the 10 newest APKs (always keeping the current release APK).
 
 Optional: compare the SHA-256 on the page with the one `serve.cjs` printed when it started. If they match, the file
 wasn't changed on the way.

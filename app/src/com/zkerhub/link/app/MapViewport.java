@@ -119,6 +119,18 @@ final class MapViewport {
         cy = y;
     }
 
+    /** Moves the view to a map point; if currently zoomed out wider than {@code radiusM} around it, zooms in to that box, otherwise keeps the closer zoom. */
+    void centreOnOrZoom(double x, double y, double radiusM) {
+        double[] box = {x - radiusM, y - radiusM, x + radiusM, y + radiusM};
+        double across = Math.max(MIN_SHOWN_M, Math.max(box[2] - box[0], (box[3] - box[1]) * width / Math.max(height, 1)) * SHOW_MARGIN);
+        double target = clamp(width / Math.max(across, 1));
+        cx = x;
+        cy = y;
+        if (target > scale) {
+            scale = target;
+        }
+    }
+
     /** Shows a box (minX, minY, maxX, maxY) with room round it, at least {@link #MIN_SHOWN_M} across. */
     void showBox(double[] box) {
         double across = Math.max(MIN_SHOWN_M, Math.max(box[2] - box[0], (box[3] - box[1]) * width / Math.max(height, 1)) * SHOW_MARGIN);

@@ -242,6 +242,7 @@ android/view/Display#getName
 android/view/Display#getRealMetrics
 android/util/DisplayMetrics#<init>
 android/util/DisplayMetrics#densityDpi
+android/util/DisplayMetrics#scaledDensity
 android/content/res/Configuration#fontScale
 android/widget/TextView#setTextIsSelectable
 android/graphics/Point#<init>
@@ -337,6 +338,8 @@ java/util/Set
 # B-1 round 2: two interface and type classes named only in signatures.
 android/content/SharedPreferences$OnSharedPreferenceChangeListener
 android/graphics/drawable/Drawable
+android/graphics/drawable/Drawable#draw
+android/graphics/drawable/Drawable#setBounds
 # B-4(builder 92): the saved looks and the Visual page. putString stores a look as text; Comparator sorts the saved looks by number; onStop stops a running Preview.
 android/content/SharedPreferences$Editor#putString
 java/util/Comparator
@@ -475,6 +478,7 @@ android/view/View#setTag
 android/widget/LinearLayout#getTag
 android/widget/LinearLayout#setTag
 android/widget/LinearLayout#removeView
+android/content/Context#getDrawable
 android/content/Context#getPackageName
 # The edits list: a list view with an adapter that recycles its rows.
 android/widget/ListView#<init>

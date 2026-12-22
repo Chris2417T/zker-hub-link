@@ -45,6 +45,15 @@ interface PositionTarget {
     /** Moves the item to this place in one write, cut and fitted as the target's own drag does. */
     void put(int across, int down);
 
+    /** Stages a move in memory during a continuous arrow hold or slider drag (F4); default delegates to {@link #put}. */
+    default void stage(int across, int down) {
+        put(across, down);
+    }
+
+    /** Commits any staged move in one edit when the touch ends (F4). */
+    default void commit() {
+    }
+
     /** The readout of an axis: its place in the target's unit. */
     String text(boolean across);
 

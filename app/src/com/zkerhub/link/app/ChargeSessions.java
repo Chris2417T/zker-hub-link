@@ -22,8 +22,12 @@ final class ChargeSessions {
         return live(log, null, dir, wallNow);
     }
 
-    /** {@link #live} reading through a cache, so the page's tick parses the trace again only when the file changed. */
+    /** {@link #live} preferring the open in-memory snapshot ({@link ChargeLive}) and falling back to the cached file on disk. */
     static ChargeLog.Trace live(ChargeLog log, ChargeLog.TraceCache cache, File dir, long wallNow) {
+        ChargeLog.Trace mem = ChargeLive.trace(dir);
+        if (mem != null) {
+            return mem;
+        }
         File[] files = dir.listFiles();
         if (files == null) {
             return null;

@@ -158,6 +158,10 @@ final class ChargeText {
      * or plugged. With none the tracker is off, and the stores say why: the setting, a refused start, a hold for this charge, or nothing.
      */
     static String trackerLine(boolean enabled, long holdWall, String failure, String[] note) {
+        return trackerLine(enabled, holdWall, null, failure, note);
+    }
+
+    static String trackerLine(boolean enabled, long holdWall, String holdReason, String failure, String[] note) {
         if (!enabled) {
             return OFF + DOT + "turned off in Settings";
         }
@@ -167,7 +171,10 @@ final class ChargeText {
         if (failure != null) {
             return OFF + DOT + failure;
         }
-        return OFF + DOT + (holdWall > 0 ? "stopped for this charge" : "not charging");
+        if (holdWall > 0) {
+            return OFF + DOT + (ChargeRules.isFinishedHold(holdReason) ? "charge finished" : "until you unplug");
+        }
+        return OFF + DOT + "not charging";
     }
 
     /**
@@ -212,14 +219,18 @@ final class ChargeText {
 
     /** The home card's line: the tracker's state while it runs, else why it is off, else the last session. */
     static String cardLine(boolean enabled, long holdWall, String[] note, ChargeLog.Summary last) {
+        return cardLine(enabled, holdWall, null, note, last);
+    }
+
+    static String cardLine(boolean enabled, long holdWall, String holdReason, String[] note, ChargeLog.Summary last) {
         if (!enabled) {
             return "Off in Settings";
         }
         if (note != null) {
-            return trackerLine(true, holdWall, null, note);
+            return trackerLine(true, holdWall, holdReason, null, note);
         }
         if (holdWall > 0) {
-            return "Stopped for this charge";
+            return ChargeRules.isFinishedHold(holdReason) ? "Charge finished" : "Off until you unplug";
         }
         if (last == null) {
             return "No charges yet";
@@ -256,6 +267,14 @@ final class ChargeText {
     /** Whether the card offers Start: the tracker is on, held for this charge, and no service runs. */
     static boolean canStart(boolean enabled, long holdWall, String[] note) {
         return enabled && holdWall > 0 && note == null;
+    }
+
+    /**
+     * Whether an open Charging page may ask the service to start when charging begins while the page is visible (F3 Option A):
+     * enabled, no hold set (finished/Exit holds are never cleared automatically), not exited, and no running service or live trace.
+     */
+    static boolean canAutoStart(boolean enabled, long holdWall, String[] note, ChargeLog.Trace fresh, boolean exited) {
+        return enabled && holdWall == 0 && note == null && fresh == null && !exited;
     }
 
     /** Formats a byte count cleanly as B, KB or MB. */

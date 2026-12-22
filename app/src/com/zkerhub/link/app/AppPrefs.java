@@ -13,7 +13,7 @@ import java.util.Map;
  * process shows "Stopped" (F7).
  */
 final class AppPrefs implements QuickItems.Store {
-    private static final String FILE = "speed_limit";
+    static final String FILE = "speed_limit";
     static final String ASKED_LOCATION = "asked_location";
     /** What the hub remembers of the location asks (U16, U17): refused for good, the rationale ever seen, the denials in a row with none. */
     static final String LOCATION_REFUSED = "location_refused";
@@ -46,6 +46,10 @@ final class AppPrefs implements QuickItems.Store {
         void wrote(String key, Object value);
     }
 
+    /** Process-wide staged drag writes (F4): merged on top in {@link #all} so the 500 ms drive tick sees live places while a drag saves once on release. */
+    private static final Object DRAG_LOCK = new Object();
+    private static Map<String, Object> staged;
+
     private final SharedPreferences prefs;
     private Sink sink;
 
@@ -65,7 +69,20 @@ final class AppPrefs implements QuickItems.Store {
             prefs.edit().putInt(SettingsCodec.POWER_SCREEN_LOOK, PowerBar.migratedScreenLook(m)).apply();
             m = prefs.getAll();
         }
-        return m;
+        synchronized (DRAG_LOCK) {
+            if (staged == null || staged.isEmpty()) {
+                return m;
+            }
+            Map<String, Object> merged = new HashMap<>(m);
+            for (Map.Entry<String, Object> e : staged.entrySet()) {
+                if (e.getValue() == null) {
+                    merged.remove(e.getKey());
+                } else {
+                    merged.put(e.getKey(), e.getValue());
+                }
+            }
+            return merged;
+        }
     }
 
     /** The engine settings now stored. */
@@ -153,6 +170,7 @@ final class AppPrefs implements QuickItems.Store {
     /** Puts back only the given keys: a key with a null value was not stored then, so it is removed. Other keys stay as they are. */
     @Override
     public void restore(Map<String, Object> saved) {
+        cancelDrag();
         SharedPreferences.Editor e = prefs.edit();
         for (Map.Entry<String, Object> v : saved.entrySet()) {
             Object o = v.getValue();
@@ -174,6 +192,7 @@ final class AppPrefs implements QuickItems.Store {
 
     /** Removes only the given keys, so each goes back to its default (a Settings page's "Reset section"). */
     void resetKeys(String... keys) {
+        cancelDrag();
         SharedPreferences.Editor e = prefs.edit();
         for (String key : keys) {
             e.remove(key);
@@ -244,6 +263,7 @@ final class AppPrefs implements QuickItems.Store {
 
     /** Reset: every setting back to its default. The rail's place and hidden state and the HUD's place stay (K7). */
     void resetSettings() {
+        cancelDrag();
         SharedPreferences.Editor e = prefs.edit();
         for (String key : SettingsCodec.RESET_KEYS) {
             e.remove(key);
@@ -780,6 +800,60 @@ final class AppPrefs implements QuickItems.Store {
         e.apply();
     }
 
+    /** Holds drag changes in memory without touching storage until {@link #commitDrag} (F4). */
+    void stageHud(Map<String, Object> writes) {
+        if (writes == null || writes.isEmpty()) {
+            return;
+        }
+        synchronized (DRAG_LOCK) {
+            if (staged == null) {
+                staged = new HashMap<>();
+            }
+            staged.putAll(writes);
+        }
+    }
+
+    /** Commits all staged drag changes in one edit, or writes nothing if every staged key matches what is already stored (F4). */
+    boolean commitDrag() {
+        Map<String, Object> pending;
+        synchronized (DRAG_LOCK) {
+            if (staged == null || staged.isEmpty()) {
+                staged = null;
+                return false;
+            }
+            pending = staged;
+            staged = null;
+        }
+        Map<String, ?> stored = prefs.getAll();
+        boolean changed = false;
+        for (Map.Entry<String, Object> e : pending.entrySet()) {
+            Object now = stored.get(e.getKey());
+            Object want = e.getValue();
+            if (want == null ? now != null : !want.equals(now)) {
+                changed = true;
+                break;
+            }
+        }
+        if (changed) {
+            writeHud(pending);
+        }
+        return changed;
+    }
+
+    /** Discards any staged drag changes without writing to storage. */
+    static void cancelDrag() {
+        synchronized (DRAG_LOCK) {
+            staged = null;
+        }
+    }
+
+    /** True while staged drag changes are waiting in memory. */
+    static boolean hasStaged() {
+        synchronized (DRAG_LOCK) {
+            return staged != null && !staged.isEmpty();
+        }
+    }
+
     /** The stored sprint measure's three keys; kept apart from the settings, so a change reaches no re-apply (the keys start with {@link SprintSize#PREFIX}). */
     static final String SPRINT_START = SprintSize.PREFIX + "ms";
     static final String SPRINT_END = SprintSize.PREFIX + "me";
@@ -866,6 +940,11 @@ final class AppPrefs implements QuickItems.Store {
         return HudLayout.area(hudInset(0), hudInset(1), hudInset(2), hudInset(3));
     }
 
+    /** Whether the yellow HUD visible-area border draws a full box instead of corners only. */
+    boolean hudAreaFull() {
+        return SettingsCodec.hudAreaFull(all());
+    }
+
     /**
      * Stores Standard's place (percent from the HUD page's sliders) and the size, clamped so a stored value is always inside the
      * display (S53 H6). A size change keeps each mode's centre (S129e 6). The old percentage keys are no longer written.
@@ -915,37 +994,5 @@ final class AppPrefs implements QuickItems.Store {
 
     void setCamUsers(java.util.List<CameraStore.UserCamera> users) {
         prefs.edit().putString(SettingsCodec.CAM_USER_LIST, CameraStore.formatUsers(users)).apply();
-    }
-
-    /** Saves the car's last obtained location for approximate display when underground without live GPS. */
-    void saveLastLocation(double lat, double lon, double accuracyM) {
-        if (Double.isNaN(lat) || Double.isNaN(lon)) {
-            return;
-        }
-        long acc = Double.isNaN(accuracyM) || accuracyM <= 0 ? 0 : Math.round(accuracyM);
-        prefs.edit().putString(LAST_LOC, lat + "," + lon + "," + acc).apply();
-    }
-
-    /** Returns the car's last saved location as an approximate fix, or null when none was saved. */
-    CarInputs.Fix lastLocation() {
-        String raw = prefs.getString(LAST_LOC, "");
-        if (raw == null || raw.isEmpty()) {
-            return null;
-        }
-        String[] parts = raw.split(",");
-        if (parts.length < 2) {
-            return null;
-        }
-        try {
-            double lat = Double.parseDouble(parts[0]);
-            double lon = Double.parseDouble(parts[1]);
-            double acc = parts.length >= 3 ? Double.parseDouble(parts[2]) : 0;
-            if (Double.isNaN(lat) || Double.isNaN(lon)) {
-                return null;
-            }
-            return new CarInputs.Fix(lat, lon, acc > 0 ? acc : Double.NaN, Double.NaN, Double.NaN);
-        } catch (NumberFormatException e) {
-            return null;
-        }
     }
 }

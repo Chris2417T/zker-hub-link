@@ -246,7 +246,7 @@ public final class SettingsStructureTests {
                 keys(SettingsPages.SOURCES));
         eq(set(SettingsCodec.HUD_ON, SettingsCodec.HUD_SIZE, SettingsCodec.SIGN_OP_HUD, SettingsCodec.SIGN_NOLIMIT_HUD, SettingsCodec.SIGN_FADE_NOT_HUD, SettingsCodec.SIGN_FADE_NOT_PCT_HUD,
                 SettingsCodec.SIGN_FADE_NOT_S_HUD, SettingsCodec.SIGN_FADE_SAME_HUD, SettingsCodec.SIGN_FADE_SAME_PCT_HUD, SettingsCodec.SIGN_FADE_SAME_S_HUD), keys(SettingsPages.SPEED_HUD));
-        eq(set(SettingsCodec.HUD_INSET_LEFT, SettingsCodec.HUD_INSET_TOP, SettingsCodec.HUD_INSET_RIGHT, SettingsCodec.HUD_INSET_BOTTOM), keys(SettingsPages.DISPLAY_HUD));
+        eq(set(SettingsCodec.HUD_INSET_LEFT, SettingsCodec.HUD_INSET_TOP, SettingsCodec.HUD_INSET_RIGHT, SettingsCodec.HUD_INSET_BOTTOM, SettingsCodec.HUD_AREA_FULL), keys(SettingsPages.DISPLAY_HUD));
         eq(set(SettingsCodec.SHOW_AGE, SettingsCodec.SHOW_IN_P, SettingsCodec.OPACITY, SettingsCodec.RAIL_SIZE, SettingsCodec.RAIL_EXPANDED, SettingsCodec.SHOW_OVER_OWN, SettingsCodec.SNAP, SettingsCodec.TAB_LOOK),
                 keys(SettingsPages.RAIL));
         // no key is in two sections (the sum of the sections is the union), and Theme is in none

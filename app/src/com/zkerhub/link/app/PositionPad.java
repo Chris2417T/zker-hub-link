@@ -91,7 +91,7 @@ final class PositionPad {
             public void step(int dx, int dy, int k) {
                 PositionTarget t = PositionPad.this.source.get();
                 int[] at = t.at();
-                t.put(at[0] + dx * k, at[1] + dy * k);
+                t.stage(at[0] + dx * k, at[1] + dy * k);
                 wrote();
             }
 
@@ -300,6 +300,7 @@ final class PositionPad {
         core.release();
         across.cancel();
         down.cancel();
+        source.get().commit();
         for (Arrow a : arrows) {
             a.up();
         }
@@ -373,6 +374,7 @@ final class PositionPad {
     private void touchEnds() {
         heldItem = null;
         PositionTarget t = source.get();
+        t.commit();
         widgets.dragLift(t.label(), true);
         listener.entry(t);
     }
@@ -629,7 +631,7 @@ final class PositionPad {
         private void write(long v) {
             PositionTarget t = source.get();
             int[] at = t.at();
-            t.put(flat ? (int) v : at[0], flat ? at[1] : (int) v);
+            t.stage(flat ? (int) v : at[0], flat ? at[1] : (int) v);
             wrote();
         }
 

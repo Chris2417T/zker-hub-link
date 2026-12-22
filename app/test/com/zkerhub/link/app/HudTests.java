@@ -582,6 +582,7 @@ public final class HudTests {
                         hud.bsmConfig(bsmCfg.withOn(bsm));
                         hud.power(hudBar, bar, prefs.hudPowerBox(HudModes.shared().shown()));
                         hud.sprint(meter != null, meter, sprintPic);
+                        HudWindow.guideFull(prefs.hudAreaFull());
                         hud.area(prefs.hudArea(), prefs.hudInsets());
                         hud.placeAt(box[0], box[1], prefs.hudSize(), HudModes.Move.NONE);
                     } else {
@@ -592,6 +593,7 @@ public final class HudTests {
                         hud.bsmConfig(bsmCfg.withOn(bsm));
                         hud.power(hudBar, bar, prefs.hudPowerBox(HudModes.shared().shown()));
                         hud.sprint(meter != null, meter, sprintPic);
+                        HudWindow.guideFull(prefs.hudAreaFull());
                         hud.area(prefs.hudArea(), prefs.hudInsets());
                         hud.openAt(box[0], box[1], prefs.hudSize());
                     }
@@ -628,6 +630,7 @@ public final class HudTests {
                         inputs.stop();
                         inputs = null;
                     }
+                    ApproxLocation.flush(this);
                     if (modeListener != null) {
                         HudModes.shared().unlisten(modeListener);
                         modeListener = null;
@@ -736,6 +739,7 @@ public final class HudTests {
                 }""");
         p.same("HudPage", "private void syncBorder()", """
                 {
+                    HudWindow.guideFull(prefs.hudAreaFull());
                     HudWindow.border(border.wanted());
                     syncPreview();
                 }""");
@@ -820,6 +824,12 @@ public final class HudTests {
                         }, Widgets.fixed(new int[] {Theme.HUD_INSET_LEFT, Theme.HUD_INSET_TOP, Theme.HUD_INSET_RIGHT, Theme.HUD_INSET_BOTTOM}[side]), Widgets.withUnit(" px"));
                     }
                     card.addView(widgets.sliderCard("Visible area", "", specs), Ui.cardBelow(context, -1));
+                    card.addView(widgets.toggle("Full yellow box", "Show all four border lines instead of corners only", SettingsCodec.HUD_AREA_FULL, new Widgets.Value() {
+                        @Override
+                        public long get() {
+                            return prefs.hudAreaFull() ? 1 : 0;
+                        }
+                    }), Ui.cardBelow(context, -1));
                     return card;
                 }""");
         // HF1: no timer at all, the preview opened from two places only, the border called from one
@@ -874,6 +884,7 @@ public final class HudTests {
                         @Override
                         public void run() {
                             now.setText(NowLines.hud(prefs.hudOn(), prefs.hudSignals(), prefs.powerLook().hudOn, HudModes.shared().shown().label));
+                            HudWindow.guideFull(prefs.hudAreaFull());
                         }
                     });
                     note = Ui.quiet(context);
@@ -1145,10 +1156,22 @@ public final class HudTests {
                     float r = area[0] + area[2];
                     float b = area[1] + area[3];
                     guide.setStyle(Paint.Style.FILL);
-                    c.drawRect(l, t, l + g, b, guide);
-                    c.drawRect(r - g, t, r, b, guide);
-                    c.drawRect(l, t, r, t + g, guide);
-                    c.drawRect(l, b - g, r, b, guide);
+                    if (guideFull) {
+                        c.drawRect(l, t, l + g, b, guide);
+                        c.drawRect(r - g, t, r, b, guide);
+                        c.drawRect(l, t, r, t + g, guide);
+                        c.drawRect(l, b - g, r, b, guide);
+                    } else {
+                        float arm = Math.min(Theme.HUD_GUIDE_CORNER_PX, Math.min(area[2], area[3]) / 2f);
+                        c.drawRect(l, t, l + arm, t + g, guide);
+                        c.drawRect(l, t, l + g, t + arm, guide);
+                        c.drawRect(r - arm, t, r, t + g, guide);
+                        c.drawRect(r - g, t, r, t + arm, guide);
+                        c.drawRect(l, b - g, l + arm, b, guide);
+                        c.drawRect(l, b - arm, l + g, b, guide);
+                        c.drawRect(r - arm, b - g, r, b, guide);
+                        c.drawRect(r - g, b - arm, r, b, guide);
+                    }
                     guide.setTextAlign(Paint.Align.LEFT);
                     for (int i = 0; i < 4; i++) {
                         c.drawText(guideText[i], guideTextX[i], guideTextY[i], guide);
@@ -1269,6 +1292,7 @@ public final class HudTests {
                     int[] w = HudLayout.windowAt(sign.look.edge, preview, guides, arrowsOn || powerOn || bsmCfg.on || bsmDemoOn, sprint.on(), motion.x(), motion.y(), motion.size(), area);
                     window.place(w[0], w[1], w[2], w[3]);
                     view.setArea(area, stored, guides);
+                    view.guideFull(guideFull);
                     view.signShown(drawn());
                     view.signalFrozen(preview && !sigDemoOn);
                     view.looks(sigSpec);
@@ -1842,6 +1866,7 @@ public final class HudTests {
         p.same("HudView", "private void drawCar(Canvas c)", """
                 {
                     car.setStrokeWidth(Theme.HUD_OUTLINE_PX);
+                    car.setStrokeCap(Paint.Cap.ROUND);
                     car.setColor(Theme.hudMark);
                     car.setTextSize(labelPx);
                     car.setTextAlign(Paint.Align.CENTER);
@@ -1855,34 +1880,59 @@ public final class HudTests {
                 }""");
         p.same("HudView", "private void drawRows(Canvas c, int[][] rows, String[] names, String[] shorts, float fade, int state)", """
                 {
-                    car.setAlpha(Math.round(Theme.LAYOUT_CAR_ALPHA * fade * Theme.ALPHA_MAX));
+                    int lineAlpha = Math.round(Theme.LAYOUT_CAR_ALPHA * fade * Theme.ALPHA_MAX);
+                    int fillAlpha = Math.round(Theme.LAYOUT_BOX_FILL_ALPHA * fade * Theme.ALPHA_MAX);
                     float textH = car.descent() - car.ascent();
                     for (int i = 0; i < rows.length; i++) {
                         int[] b = rows[i];
-                        dashedRect(c, b);
+                        if (state > Theme.HUD_CAR_STANDARD && i == Theme.HUD_CAR_ICON_ROW) {
+                            drawCarIcon(c, b);
+                            continue;
+                        }
+                        car.setColor(Theme.hudMark);
+                        car.setAlpha(fillAlpha);
+                        car.setStyle(Paint.Style.FILL);
+                        c.drawRect(b[0], b[1], b[0] + b[2], b[1] + b[3], car);
+                        car.setAlpha(lineAlpha);
+                        bracketRect(c, b);
                         if (state >= 0 && i == Theme.HUD_CAR_GEAR_ROW) {
                             drawGear(c, b, names[i], textH, rows, state == Theme.HUD_CAR_STANDARD ? Theme.HUD_CAR_ROUTE_ROWS : null);
                         } else if (state > Theme.HUD_CAR_STANDARD && i == Theme.HUD_CAR_VIEW_ROW) {
+                            drawLanes(c, b, fade);
+                            car.setAlpha(lineAlpha);
                             String name = HudBoxes.pick(names[i], shorts[i], measure, textH, b);
                             if (name != null) {
                                 car.setStyle(Paint.Style.FILL);
+                                car.setTextAlign(Paint.Align.CENTER);
                                 c.drawText(name, b[0] + b[2] / 2f, b[1] + b[3] - Theme.LAYOUT_LABEL_GAP_PX - car.descent(), car);
                             }
                         } else {
                             String name = HudBoxes.pick(names[i], shorts[i], measure, textH, b);
                             if (name != null) {
                                 car.setStyle(Paint.Style.FILL);
-                                c.drawText(name, b[0] + b[2] / 2f, b[1] + b[3] / 2f - (car.ascent() + car.descent()) / 2f, car);
+                                car.setTextAlign(Paint.Align.LEFT);
+                                c.drawText(name, b[0] + Theme.LAYOUT_LABEL_GAP_PX + Theme.LAYOUT_LABEL_GAP_PX, b[1] + Theme.LAYOUT_LABEL_GAP_PX - car.ascent(), car);
+                                car.setTextAlign(Paint.Align.CENTER);
                             }
                         }
                     }
                 }""");
-        p.same("HudView", "private void dashedRect(Canvas c, int[] b)", """
+        p.same("HudView", "private void bracketRect(Canvas c, int[] b)", """
                 {
                     car.setStyle(Paint.Style.STROKE);
-                    car.setPathEffect(dashed);
-                    c.drawRect(b[0], b[1], b[0] + b[2], b[1] + b[3], car);
-                    car.setPathEffect(null);
+                    float l = b[0];
+                    float t = b[1];
+                    float r = b[0] + b[2];
+                    float bt = b[1] + b[3];
+                    float arm = Math.min(Theme.LAYOUT_BRACKET_PX, Math.min(b[2], b[3]) * Theme.LAYOUT_BRACKET_MAX_SHARE);
+                    c.drawLine(l, t + arm, l, t, car);
+                    c.drawLine(l, t, l + arm, t, car);
+                    c.drawLine(r - arm, t, r, t, car);
+                    c.drawLine(r, t, r, t + arm, car);
+                    c.drawLine(l, bt - arm, l, bt, car);
+                    c.drawLine(l, bt, l + arm, bt, car);
+                    c.drawLine(r - arm, bt, r, bt, car);
+                    c.drawLine(r, bt, r, bt - arm, car);
                 }""");
         p.same("HudView", "private void drawGear(Canvas c, int[] b, String name, float textH, int[][] rows, int[][] more)", """
                 {
@@ -1918,7 +1968,7 @@ public final class HudTests {
         eq(3, Theme.HUD_CAR_NAMES.length);
         for (int s = 0; s < 3; s++) {
             eq(Theme.HUD_CAR_ROWS[s].length, Theme.HUD_CAR_NAMES[s].length);
-            eq("Gear", Theme.HUD_CAR_NAMES[s][Theme.HUD_CAR_GEAR_ROW]);
+            eq("Gear / Speed", Theme.HUD_CAR_NAMES[s][Theme.HUD_CAR_GEAR_ROW]);
             for (int[] b : Theme.HUD_CAR_ROWS[s]) {
                 check(b[0] >= 0 && b[1] >= 0 && b[0] + b[2] <= Theme.HUD_WIDTH_PX && b[1] + b[3] <= Theme.HUD_HEIGHT_PX, "a car box is on the display");
             }
@@ -1928,7 +1978,7 @@ public final class HudTests {
         eq(Theme.HUD_CAR_ROUTE_ROWS.length, Theme.HUD_CAR_ROUTE_NAMES.length);
         eq(2, Theme.HUD_CAR_ROUTE_ROWS.length);
         // L17e: the navigation block and Standard-with-route rows are measured
-        eq("[[321, 130, 43, 66], [512, 30, 416, 274], [682, 195, 75, 58], [941, 33, 301, 44], [935, 78, 317, 211], [910, 249, 369, 56]]", Arrays.deepToString(Theme.HUD_CAR_ROWS[Theme.HUD_CAR_DYNAMIC_NAV]));
+        eq("[[321, 130, 43, 66], [512, 30, 416, 274], [682, 195, 75, 58], [941, 33, 301, 47], [941, 80, 301, 170], [941, 250, 301, 55]]", Arrays.deepToString(Theme.HUD_CAR_ROWS[Theme.HUD_CAR_DYNAMIC_NAV]));
         eq("[[257, 105, 187, 178], [910, 249, 369, 56]]", Arrays.deepToString(Theme.HUD_CAR_ROUTE_ROWS));
         for (int i = 0; i < Theme.HUD_CAR_ROUTE_ROWS.length; i++) {
             check(!Theme.HUD_CAR_ROUTE_NAMES[i].contains("estimated") && !Theme.HUD_CAR_ROUTE_SHORT[i].contains("est."), "a measured route item does not say estimated");

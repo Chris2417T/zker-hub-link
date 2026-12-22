@@ -256,12 +256,13 @@ public final class AnyStartTests {
         String s = flat("SettingsActivity");
         String about = body(s, "privatevoidabout()");
         int dev = about.indexOf("if(prefs.devMode()){");
-        int sw = about.indexOf("widgets.toggle(DevMode.KEEP_LABEL,DevMode.KEEP_NOTE,AppPrefs.KEEP_SIGN,");
         int off = about.indexOf("DevMode.OFF_LABEL");
-        check(dev >= 0 && sw > dev && sw < off, "the switch sits in the developer block, before the Turn off button");
-        int driverRow = about.indexOf("add(driverTest().row());");
-        check(driverRow > off && driverRow == about.lastIndexOf("add(driverTest().row());") && about.indexOf("add(Ui.button(this,\"What'snew\"") > driverRow,
-                "DD3: the driver screen test rows are the last of the developer block, after the Turn off button, once");
+        int div = about.indexOf("content.addView(Ui.divider(this),Ui.dividerAt(this));joins.add(true);");
+        int sw = about.indexOf("widgets.toggle(DevMode.KEEP_LABEL,DevMode.KEEP_NOTE,AppPrefs.KEEP_SIGN,");
+        check(dev >= 0 && off > dev && div > off && sw > div, "the switch sits in the developer block, below the Turn off button and divider");
+        int driverRow = about.indexOf("join(driverTest().row());");
+        check(driverRow > div && driverRow == about.lastIndexOf("join(driverTest().row());"),
+                "DD3: the driver screen test rows sit inside the developer block, below the Turn off button and divider, once");
         check(about.indexOf("widgets.toggle(DevMode.KEEP_LABEL") == about.lastIndexOf("widgets.toggle(DevMode.KEEP_LABEL"), "one switch");
         check(flat("DevMode").contains("KEEP_LABEL=\"Keepthesignwhenthescreensleeps\""), "label");
         check(flat("DevMode").contains("KEEP_NOTE=\"Fortesting.Off:sleependsthesign.\""), "note");

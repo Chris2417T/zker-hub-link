@@ -112,6 +112,7 @@ public final class DriveTests {
         run("theme: day and night differ, and the values are read each time", DriveTests::theme);
         run("chime: ends at length + margin and the next one plays, with no end marker (S56)", DriveTests::chimeEndsWithoutMarker);
         run("credits: OSM and LTA texts are on the screen (F27)", DriveTests::credits);
+        run("F2 last location: own file, 2 min & 100 m throttle, teardown flush, legacy migration, never triggers settings listener", DriveTests::f2LastLocation);
         if (!failures.isEmpty()) {
             throw new AssertionError(failures.size() + " of " + (passed + failures.size()) + " drive cases failed: " + failures);
         }
@@ -1017,5 +1018,115 @@ public final class DriveTests {
         eq(day, Theme.railBg);
         check(Theme.FADE_MS == 800 && Theme.RISE_MS == 150 && Theme.PULSE_MS == 1000, "S22, S28, G6 values");
         check(Theme.CHIME_FADE_MS >= 30 && Theme.CHIME_FADE_MS <= 50, "chime fade 30-50 ms (S35)");
+    }
+
+    /** Minimal counting SharedPreferences fake for JVM tests of ApproxLocation (F2). */
+    private static final class MemPrefs implements android.content.SharedPreferences {
+        final java.util.Map<String, Object> data = new java.util.HashMap<>();
+        int applies;
+        int listenerCalls;
+
+        @Override public java.util.Map<String, ?> getAll() { return new java.util.HashMap<>(data); }
+        @Override public String getString(String k, String d) { Object v = data.get(k); return v instanceof String ? (String) v : d; }
+        @Override public java.util.Set<String> getStringSet(String k, java.util.Set<String> d) { return d; }
+        @Override public int getInt(String k, int d) { return d; }
+        @Override public long getLong(String k, long d) { return d; }
+        @Override public float getFloat(String k, float d) { return d; }
+        @Override public boolean getBoolean(String k, boolean d) { return d; }
+        @Override public boolean contains(String k) { return data.containsKey(k); }
+        @Override public void registerOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener l) {}
+        @Override public void unregisterOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener l) {}
+        @Override public Editor edit() {
+            return new Editor() {
+                final java.util.Map<String, Object> staged = new java.util.HashMap<>();
+                final java.util.Set<String> removed = new java.util.HashSet<>();
+                @Override public Editor putString(String k, String v) { staged.put(k, v); return this; }
+                @Override public Editor putStringSet(String k, java.util.Set<String> v) { return this; }
+                @Override public Editor putInt(String k, int v) { staged.put(k, v); return this; }
+                @Override public Editor putLong(String k, long v) { staged.put(k, v); return this; }
+                @Override public Editor putFloat(String k, float v) { staged.put(k, v); return this; }
+                @Override public Editor putBoolean(String k, boolean v) { staged.put(k, v); return this; }
+                @Override public Editor remove(String k) { removed.add(k); return this; }
+                @Override public Editor clear() { data.clear(); return this; }
+                @Override public boolean commit() { apply(); return true; }
+                @Override public void apply() {
+                    applies++;
+                    for (String k : removed) { data.remove(k); listenerCalls++; }
+                    for (java.util.Map.Entry<String, Object> e : staged.entrySet()) { data.put(e.getKey(), e.getValue()); listenerCalls++; }
+                }
+            };
+        }
+    }
+
+    static void f2LastLocation() throws Exception {
+        eq(120_000L, Theme.LAST_LOC_SAVE_MS);
+        check(Theme.LAST_LOC_MIN_M == 100.0, "LAST_LOC_MIN_M is 100 m");
+        // 1) One hour parked with 1 Hz fixes: at most 1 save on fresh install, 0 on restart at same spot, 0 touches to main settings
+        MemPrefs loc = new MemPrefs();
+        MemPrefs main = new MemPrefs();
+        ApproxLocation.Tracker parked = new ApproxLocation.Tracker();
+        for (int s = 0; s < 3600; s++) {
+            parked.remember(loc, main, fix(PIE_LAT, PIE_LON, 0, 0), s * 1000L);
+        }
+        check(loc.applies <= 1, "parked 1 h fresh install saves at most once: " + loc.applies);
+        eq(1, loc.applies);
+        eq(0, main.applies);
+        eq(0, main.listenerCalls);
+        // Restart at same parked spot: loads stored fix, makes 0 new saves over another hour
+        ApproxLocation.Tracker parkedRestart = new ApproxLocation.Tracker();
+        int before = loc.applies;
+        for (int s = 0; s < 3600; s++) {
+            parkedRestart.remember(loc, main, fix(PIE_LAT + 0.0001, PIE_LON, 0, 0), s * 1000L);   // ~11 m jitter (< 100 m)
+        }
+        eq(before, loc.applies);
+        eq(0, main.applies);
+
+        // 2) One hour driving at 1 Hz (~17 m/s -> ~61 km/h): at most 31 saves, never touches main settings
+        MemPrefs driveLoc = new MemPrefs();
+        MemPrefs driveMain = new MemPrefs();
+        ApproxLocation.Tracker driving = new ApproxLocation.Tracker();
+        for (int s = 0; s < 3600; s++) {
+            // ~0.00015 deg lat per second (~16.7 m/s)
+            driving.remember(driveLoc, driveMain, fix(PIE_LAT + s * 0.00015, PIE_LON, 16.7, 0), s * 1000L);
+        }
+        check(driveLoc.applies <= 31 && driveLoc.applies >= 29, "1 h driving saves <= 31 times: " + driveLoc.applies);
+        eq(0, driveMain.applies);
+        eq(0, driveMain.listenerCalls);
+
+        // 3) Teardown flush: short drive (< 2 min) of 300 m into underground garage saves once on flush; < 100 m saves 0
+        MemPrefs garageLoc = new MemPrefs();
+        MemPrefs garageMain = new MemPrefs();
+        ApproxLocation.Tracker garage = new ApproxLocation.Tracker();
+        garage.remember(garageLoc, garageMain, fix(PIE_LAT, PIE_LON, 10, 0), 0);
+        eq(1, garageLoc.applies);
+        garage.remember(garageLoc, garageMain, fix(PIE_LAT + 0.0003, PIE_LON, 10, 0), 30_000);   // ~33 m
+        garage.flush(garageLoc, garageMain, 35_000);
+        eq(1, garageLoc.applies);   // < 100 m: flush skips
+        garage.remember(garageLoc, garageMain, fix(PIE_LAT + 0.003, PIE_LON, 10, 0), 60_000);    // ~333 m, < 2 min
+        eq(1, garageLoc.applies);   // throttled during drive
+        garage.flush(garageLoc, garageMain, 65_000);
+        eq(2, garageLoc.applies);   // flushed on teardown
+        CarInputs.Fix cached = new ApproxLocation.Tracker().cached(garageLoc, garageMain);
+        check(cached != null && Math.abs(cached.lat - (PIE_LAT + 0.003)) < 1e-6, "restarted map editor reads flushed garage location");
+
+        // 4) Migration from legacy speed_limit prefs: reads old key once, moves it to last_loc file, removes old key from main prefs
+        MemPrefs migLoc = new MemPrefs();
+        MemPrefs migMain = new MemPrefs();
+        migMain.data.put(AppPrefs.LAST_LOC, PIE_LAT + "," + PIE_LON + ",12");
+        ApproxLocation.Tracker mig = new ApproxLocation.Tracker();
+        CarInputs.Fix migrated = mig.cached(migLoc, migMain);
+        check(migrated != null && Math.abs(migrated.lat - PIE_LAT) < 1e-6 && Math.abs(migrated.lon - PIE_LON) < 1e-6, "migrated legacy last_loc");
+        check(!migMain.data.containsKey(AppPrefs.LAST_LOC), "legacy last_loc removed from main settings");
+        eq(1, migLoc.applies);
+        eq(1, migMain.applies);
+        // After migration, further location saves never touch main settings again
+        mig.remember(migLoc, migMain, fix(PIE_LAT + 0.01, PIE_LON, 15, 0), 200_000);
+        eq(2, migLoc.applies);
+        eq(1, migMain.applies);
+
+        // 5) Source pins: AppPrefs never writes LAST_LOC, ApproxLocation uses its own file
+        String appPrefs = new String(Files.readAllBytes(probeDir.resolve("src/com/zkerhub/link/app/AppPrefs.java")),
+                java.nio.charset.StandardCharsets.UTF_8);
+        check(!appPrefs.contains("saveLastLocation") && !appPrefs.contains("putString(LAST_LOC"), "AppPrefs never writes last_loc to main settings");
     }
 }

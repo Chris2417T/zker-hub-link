@@ -197,6 +197,7 @@ final class ChargeLog {
     private boolean indexDamaged;
     private boolean indexRepaired;
     private volatile int reads;
+    private volatile int flushCount;
     Hook hook;
 
     ChargeLog(File dir) {
@@ -213,6 +214,11 @@ final class ChargeLog {
     /** How many traces this instance has parsed: the tests count it, since a page must not read what it does not show. */
     int reads() {
         return reads;
+    }
+
+    /** Number of successful trace flushes performed by sessions of this log. */
+    int flushes() {
+        return flushCount;
     }
 
     /** The kept limit now: a count, or {@link Theme#CHARGE_KEEP_UNLIMITED}. */
@@ -372,6 +378,7 @@ final class ChargeLog {
                 out.flush();
                 out.getFD().sync();
                 pending.setLength(0);
+                flushCount++;
             } catch (IOException | RuntimeException e) {
                 saveFailed = true;
             }

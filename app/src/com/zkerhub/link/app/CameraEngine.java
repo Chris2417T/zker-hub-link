@@ -21,7 +21,7 @@ final class CameraEngine {
         boolean fixed = true;
         boolean redLight = true;
         /** {@link #MOBILE_HIDE}, {@link #MOBILE_OVER} or {@link #MOBILE_SHOW}. */
-        int mobileMode = MOBILE_OVER;
+        int mobileMode = MOBILE_SHOW;
         boolean myCameras = true;
         /** {@link CameraAhead#AUTO} (-1) or an index into {@link Theme#CAM_TRIGGER_CHOICES_M}. */
         int trigger = CameraAhead.AUTO;
@@ -299,8 +299,8 @@ final class CameraEngine {
         c.on = SettingsCodec.bool(map, SettingsCodec.CAM_ON, true);
         c.fixed = SettingsCodec.bool(map, SettingsCodec.CAM_FIXED, true);
         c.redLight = SettingsCodec.bool(map, SettingsCodec.CAM_RED_LIGHT, true);
-        int mob = SettingsCodec.integer(map, SettingsCodec.CAM_MOBILE, MOBILE_OVER);
-        c.mobileMode = mob < MOBILE_HIDE || mob > MOBILE_SHOW ? MOBILE_OVER : mob;
+        int mob = SettingsCodec.integer(map, SettingsCodec.CAM_MOBILE, MOBILE_SHOW);
+        c.mobileMode = mob < MOBILE_HIDE || mob > MOBILE_SHOW ? MOBILE_SHOW : mob;
         c.myCameras = SettingsCodec.bool(map, SettingsCodec.CAM_MY, true);
         int trig = SettingsCodec.integer(map, SettingsCodec.CAM_TRIGGER, CameraAhead.AUTO);
         c.trigger = trig < CameraAhead.AUTO || trig >= Theme.CAM_TRIGGER_CHOICES_M.length ? CameraAhead.AUTO : trig;

@@ -17,6 +17,8 @@ final class HudWindow implements DisplayManager.DisplayListener, SignFeed.Sink {
     private static HudWindow current;
     /** The border of the visible area is shown (S117). One flag for whichever window is open; never stored, so a new process starts without it. */
     private static boolean border;
+    /** Whether the yellow visible-area border shows a full box (true) or corners only (false, default). */
+    private static boolean guideFull;
     /** Run when the drive's window goes, so the adjust page can take the HUD again (S117a row 11). */
     private static Runnable freed;
     /** The Layout page's own callback for the same moment, so the two pages never replace each other's (S129). */
@@ -547,6 +549,14 @@ final class HudWindow implements DisplayManager.DisplayListener, SignFeed.Sink {
         }
     }
 
+    /** Switches the yellow visible-area border between corners only (false) and full yellow box (true). */
+    static void guideFull(boolean full) {
+        guideFull = full;
+        if (current != null && current.view != null) {
+            current.view.guideFull(full);
+        }
+    }
+
     /** The Layout page is open: the border lines stay up, whatever the HUD page wants (S129c). */
     static void hold(boolean on) {
         held = on;
@@ -767,6 +777,7 @@ final class HudWindow implements DisplayManager.DisplayListener, SignFeed.Sink {
         int[] w = HudLayout.windowAt(sign.look.edge, preview, guides, arrowsOn || powerOn || bsmCfg.on || bsmDemoOn, sprint.on(), motion.x(), motion.y(), motion.size(), area);
         window.place(w[0], w[1], w[2], w[3]);
         view.setArea(area, stored, guides);
+        view.guideFull(guideFull);
         view.signShown(drawn());
         view.signalFrozen(preview && !sigDemoOn);
         view.looks(sigSpec);

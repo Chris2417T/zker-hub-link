@@ -156,6 +156,12 @@ final class PowerFeed {
             long dt = now - last;
             accel = PowerBar.ease(accel, wantAccel, dt, tau);
             regen = PowerBar.ease(regen, wantRegen, dt, tau);
+            if (wantAccel == 0 && accel < Theme.POWER_ZERO_SHARE) {
+                accel = 0;
+            }
+            if (wantRegen == 0 && regen < Theme.POWER_ZERO_SHARE) {
+                regen = 0;
+            }
         }
         last = now;
         listener.onPower(accel, regen);

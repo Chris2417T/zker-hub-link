@@ -289,7 +289,7 @@ public final class Step4Tests {
     static void holdEnds() throws Exception {
         SourcePins p = pins();
         // The one end of a hold: the timers stop and the core ends the Undo entry; the pad is a Hold of the page's widgets, so a page change or sleep ends it too
-        p.same("PositionPad", "void release()", "{Anim.cancel(begin);every.stop();core.release();across.cancel();down.cancel();for(Arrowa:arrows){a.up();}press.reset();}");
+        p.same("PositionPad", "void release()", "{Anim.cancel(begin);every.stop();core.release();across.cancel();down.cancel();source.get().commit();for(Arrowa:arrows){a.up();}press.reset();}");
         p.times("PositionPad", "if(event==PositionPress.UP||event==PositionPress.CANCEL){release();refresh();}", 1);
         p.times("PositionPad", "if(!core.tick(Anim.now())){release();}", 1);
         p.times("PositionPad", "widgets.track(newHold(){@Overridepublicvoiddone(booleanshow){release();}},false);", 1);

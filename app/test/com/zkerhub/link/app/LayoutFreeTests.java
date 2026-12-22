@@ -432,7 +432,7 @@ public final class LayoutFreeTests {
         Clock clock = new Clock();
         HudSignMotion motion = new HudSignMotion(clock);
         long ms = Theme.HUD_MODE_GLIDE_MS;
-        eq(400L, ms);
+        eq(600L, ms);
         check(!motion.place(100, 50, 45, HudModes.Move.SNAP, true), "a first place is at once");
         eq(Arrays.asList(100, 50, 45), Arrays.asList(motion.x(), motion.y(), motion.size()));
         check(motion.place(500, 250, 70, HudModes.Move.GLIDE, true), "a glide needs frames");
@@ -475,7 +475,7 @@ public final class LayoutFreeTests {
         String drive = new SourcePins(probeDir).flat("DriveService");
         check(drive.contains("hud.arrows(session.hudShown(prefs.hudSignals()),ab[0],ab[1],move)") && drive.contains("hud.power(hudBarWanted("), "the mode change hands the move to the arrows and the bar");
         check(drive.contains("prefs.hudSize(),move)"), "G5: and to the sign with its size");
-        check(Theme.HUD_MODE_GLIDE_MS == 400, "the one Theme number");
+        check(Theme.HUD_MODE_GLIDE_MS == 600, "the one Theme number");
     }
 
     /* ------------------------------------------------------------------ D29, D31 kinds and looks */

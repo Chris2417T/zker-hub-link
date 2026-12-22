@@ -183,6 +183,9 @@ final class LayoutCanvas extends View {
     }
 
     void stop() {
+        if (model.dragging() != LayoutModel.Part.NONE) {
+            listener.lift(model.up());
+        }
     }
 
     @Override
@@ -269,8 +272,10 @@ final class LayoutCanvas extends View {
         float r = area[0] + area[2];
         float b = area[1] + area[3];
         edge.setStyle(Paint.Style.STROKE);
-        edge.setStrokeWidth(Theme.LAYOUT_EDGE_LINE_DP * k);
-        c.drawRect(l, t, r, b, edge);
+        if (SettingsCodec.hudAreaFull(model.read())) {
+            edge.setStrokeWidth(Theme.LAYOUT_EDGE_LINE_DP * k);
+            c.drawRect(l, t, r, b, edge);
+        }
         float len = Theme.LAYOUT_EDGE_CORNER_DP * k;
         edge.setStrokeWidth(Theme.LAYOUT_EDGE_BRACKET_DP * k);
         float[][] corners = {{l, t, 1, 1}, {r, t, -1, 1}, {l, b, 1, -1}, {r, b, -1, -1}};

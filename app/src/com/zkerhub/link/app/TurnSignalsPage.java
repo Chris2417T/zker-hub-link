@@ -17,6 +17,7 @@ final class TurnSignalsPage {
     private final Widgets widgets;
     private final Runnable layoutPage;
     private SignalPreview preview;
+    private android.widget.TextView previewButton;
     private HudSignalFeed feed;
     private final SignalDemo demo;
     private HudWindow window;
@@ -70,12 +71,17 @@ final class TurnSignalsPage {
         page.addView(Ui.text(context, "Live preview", false, true), Ui.previewTop(context));
         preview = new SignalPreview(context);
         page.addView(preview, Ui.below(context, Theme.WINDOW_WRAP));
-        page.addView(Ui.button(context, Theme.SIGNAL_PREVIEW_LABEL, true, new Runnable() {
+        previewButton = Ui.button(context, Theme.SIGNAL_PREVIEW_LABEL, true, new Runnable() {
             @Override
             public void run() {
-                playDemo();
+                if (demoRunning()) {
+                    endDemo();
+                } else {
+                    playDemo();
+                }
             }
-        }), Ui.cardBelow(context, -1));
+        });
+        page.addView(previewButton, Ui.cardBelow(context, -1));
         page.addView(widgets.toggle("Also on HUD", "Play the preview on the HUD too", SettingsCodec.HUD_PREVIEW, new Widgets.Value() {
             @Override
             public long get() {
@@ -352,6 +358,7 @@ final class TurnSignalsPage {
             }
         });
         feed.start();
+        syncPreviewButton();
     }
 
     /** The drive's window takes the demo as it is; outside a drive the page opens its own preview window, as the sign's preview does. */
@@ -395,6 +402,13 @@ final class TurnSignalsPage {
         window = null;
         ownWindow = false;
         ending = false;
+        syncPreviewButton();
+    }
+
+    private void syncPreviewButton() {
+        if (previewButton != null) {
+            previewButton.setText(demoRunning() ? "■ Stop" : Theme.SIGNAL_PREVIEW_LABEL);
+        }
     }
 
     /** Whether a demo is running. */

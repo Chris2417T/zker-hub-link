@@ -100,6 +100,21 @@ final class LayoutPage {
             public void write(Map<String, Object> changes) {
                 prefs.writeHud(changes);
             }
+
+            @Override
+            public void stage(Map<String, Object> changes) {
+                prefs.stageHud(changes);
+            }
+
+            @Override
+            public void commit() {
+                prefs.commitDrag();
+            }
+
+            @Override
+            public void cancel() {
+                AppPrefs.cancelDrag();
+            }
         }, HudModes.shared(), new Anim.Clock() {
             @Override
             public long now() {
@@ -154,6 +169,7 @@ final class LayoutPage {
                 if (item >= 0) {
                     chosen = item;
                     marks();
+                    pad.refresh();
                 }
                 widgets.dragBegin(model.owner(), model.dragKeys());
             }
@@ -658,6 +674,9 @@ final class LayoutPage {
         PowerBar.Look bar = PowerBar.look(m, model.mode());
         HudWindow.powerLayout(bar.hudOn, bar, PowerHud.box(m, model.mode()));
         HudWindow.sprintLayout(sprintBox(m, model.mode()), HudModes.Move.NONE);
+        if (pad != null && !pad.busy()) {
+            pad.refresh();
+        }
     }
 
     /** The meter's box for the mode, null when Sprint is off or has no place (the HUD shows the sample there while the page is open). */
@@ -673,6 +692,10 @@ final class LayoutPage {
 
     /** The mode shown changed (the car flipped, or a mode was chosen): the preview's sign goes to that mode's place. */
     private void follow(HudModes.Move move) {
+        marks();
+        if (pad != null && !pad.busy()) {
+            pad.refresh();
+        }
         Map<String, ?> m = prefs.hudStored();
         HudWindow.sprintLayout(sprintBox(m, HudModes.shared().shown()), move);
         if (!preview.isOpen()) {
@@ -813,6 +836,7 @@ final class LayoutPage {
         }
         if (!preview.isOpen() && !HudWindow.previewing()) {
             Map<String, ?> m = prefs.hudStored();
+            HudWindow.guideFull(SettingsCodec.hudAreaFull(m));
             int[] box = HudPlaces.box(m, HudModes.shared().shown());
             int[][] arrows = HudArrows.boxes(m, HudModes.shared().shown());
             preview.area(HudPlaces.area(m), HudPlaces.insets(m));

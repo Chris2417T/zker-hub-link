@@ -177,7 +177,14 @@ public final class PowerColourTests {
         if (!accelSide) {
             return brake ? lerp(PALETTE[baseIndex], PALETTE[regenFull], u) : PALETTE[baseIndex];
         }
-        return u <= 0.5 ? lerp(PALETTE[baseIndex], AMBER, u / 0.5) : lerp(AMBER, PALETTE[fullIndex], (u - 0.5) / 0.5);
+        double mid = Theme.POWER_LEVEL_MID;
+        double high = Theme.POWER_LEVEL_HIGH;
+        double hs = Theme.POWER_LEVEL_HIGH_SHARE;
+        if (u <= mid) {
+            return PowerColour.mixAccelLow(0xFF000000 | PALETTE[baseIndex], 0xFF000000 | AMBER, u / mid) & 0xFFFFFF;
+        }
+        double k = u <= high ? hs * (u - mid) / (high - mid) : hs + (1 - hs) * (u - high) / (1 - high);
+        return lerp(AMBER, PALETTE[fullIndex], k);
     }
 
     /** Every colour either side's oracle can give for this look's settings, at the steps of 1/32. */
@@ -193,7 +200,8 @@ public final class PowerColourTests {
 
     private static void function() {
         eq(1, Theme.POWER_FULL_REGEN_DEFAULT);
-        eq(0.5, Theme.POWER_LEVEL_MID);
+        eq(0.3125, Theme.POWER_LEVEL_MID);
+        eq(0.75, Theme.POWER_LEVEL_HIGH);
         eq(32, Theme.POWER_LEVEL_STEPS);
         eq(3, Theme.POWER_FULL_COLOUR_DEFAULT);
         eq(Arrays.asList("Fixed", "Changes with level"), Arrays.asList(Theme.POWER_COLOUR_MODE_NAMES));
@@ -217,13 +225,22 @@ public final class PowerColourTests {
                         eq(0xFF000000 | oracle(false, share, regen, full, regenFull, true, true), PowerColour.colourAt(braking, false, share));
                     }
                     eq(0xFF000000 | PALETTE[accel], PowerColour.colourAt(level, true, 0));
-                    eq(0xFF000000 | AMBER, PowerColour.colourAt(level, true, 0.5));
+                    eq(0xFF000000 | AMBER, PowerColour.colourAt(level, true, Theme.POWER_LEVEL_MID));
                     eq(0xFF000000 | PALETTE[full], PowerColour.colourAt(level, true, 1));
                     eq(0xFF000000 | PALETTE[regen], PowerColour.colourAt(level, false, 1));
                     eq(0xFF000000 | PALETTE[regen], PowerColour.colourAt(braking, false, 0));
                     eq(0xFF000000 | PALETTE[regenFull], PowerColour.colourAt(braking, false, 1));
                 }
             }
+        }
+        // Blue -> Amber -> Red acceleration never passes through green (where G > R and G > B)
+        PowerBar.Look blueAccel = look(PowerBar.LOOK_BAR, SettingsCodec.POWER_COLOUR_MODE, 1, SettingsCodec.POWER_ACCEL_COLOUR, 1, SettingsCodec.POWER_FULL_COLOUR, 3);
+        for (int i = 0; i <= 32; i++) {
+            int c = PowerColour.colourAt(blueAccel, true, i / 32.0);
+            int r = (c >> 16) & 255;
+            int g = (c >> 8) & 255;
+            int b = c & 255;
+            check(!(g > r && g > b), "blue-to-amber acceleration turned green at " + i + "/32: " + Integer.toHexString(c));
         }
         // the regeneration runs from the blue it defaults to, to the blue it defaults to at full, at every level, whatever the acceleration's colour at full: it never turns the acceleration's red
         PowerBar.Look red = look(PowerBar.LOOK_BAR, SettingsCodec.POWER_COLOUR_MODE, 1, SettingsCodec.POWER_FULL_COLOUR, 3, SettingsCodec.POWER_BRAKE, true);

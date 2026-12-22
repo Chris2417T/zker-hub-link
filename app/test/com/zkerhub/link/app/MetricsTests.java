@@ -53,7 +53,7 @@ public final class MetricsTests {
             check(set.contains("RailWindow.paintBars(this);builtDensity=getResources().getDisplayMetrics().density;builtFont=getResources().getConfiguration().fontScale;"), "settings records them when it builds");
             check(set.contains("if(!wizardOn&&!whatsNewShown&&!noticeShown&&scroll!=null&&builtMetricsDiffer()){inty=scroll.getScrollY();build();restoreScroll(y);return;}"), "settings rebuilds and keeps the scroll");
             check(set.contains("MetricsLog.scaleDiffers(builtDensity,builtFont,"), "settings compares density and font");
-            check(set.contains("if(prefs.devMode()){") && set.indexOf("add(metricsView());") > set.indexOf("if(prefs.devMode()){add(widgets.toggle(DevMode.KEEP_LABEL"), "the log is in About's developer section");
+            check(set.contains("if(prefs.devMode()){") && set.indexOf("join(metricsView());") > set.indexOf("if(prefs.devMode()){add(widgets.action(DevMode.OFF_LABEL"), "the log is in About's developer section");
         });
         run("DN2 home rebuilds once for one metrics change: what it records is what it reads, set only when it builds", () -> {
             // the model: build records the metrics, a later check finds none different

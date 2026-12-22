@@ -13,6 +13,7 @@ final class ChargeWatch {
     private final Anim.Clock wall;
     private final ChargeStore store;
     private final Runnable ask;
+    private long interval = Theme.CHARGE_WATCH_MS;
     private long last;
     private boolean read;
     private int reads;
@@ -30,7 +31,7 @@ final class ChargeWatch {
 
     void tick() {
         long now = clock.now();
-        if (read && now - last < Theme.CHARGE_WATCH_MS - Theme.CHARGE_SLACK_MS) {
+        if (read && now - last < interval - Theme.CHARGE_SLACK_MS) {
             return;
         }
         read = true;
@@ -47,6 +48,9 @@ final class ChargeWatch {
             askedAt = now;
             ask.run();
         }
+        interval = s.plug == ChargeRules.Plug.CONNECTED && !asked ? Theme.CHARGE_WATCH_PLUGGED_MS
+                : s.park == ChargeRules.Park.PARKED && !asked ? Theme.CHARGE_WATCH_PARKED_MS
+                : Theme.CHARGE_WATCH_MS;
     }
 
     /** Clears the stored hold on an unplug or a gear out of P seen twice in a row, or on its age. */
@@ -59,7 +63,7 @@ final class ChargeWatch {
         boolean away = s.plug == ChargeRules.Plug.DISCONNECTED || s.park == ChargeRules.Park.MOVING;
         releaseReads = away ? releaseReads + 1 : 0;
         if (releaseReads >= Theme.CHARGE_END_READS || Math.max(0, s.wall - hold) >= Theme.CHARGE_HOLD_MS) {
-            store.setHoldWall(0);
+            store.setHold(0, null);
             releaseReads = 0;
         }
     }

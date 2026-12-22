@@ -729,7 +729,11 @@ public final class ChargeScreenTests {
         eq("Plugged, waiting for charge", ChargeText.trackerLine(true, 0, null, new String[] {"Charging tracker", "Plugged, waiting for charge"}));
         eq("Checking the car", ChargeText.trackerLine(true, 0, null, new String[] {"Charging tracker", "Checking the car"}));
         eq("Off \u00b7 not charging", ChargeText.trackerLine(true, 0, null, null));
-        eq("Off \u00b7 stopped for this charge", ChargeText.trackerLine(true, 5, null, null));
+        eq("Off \u00b7 until you unplug", ChargeText.trackerLine(true, 5, null, null));
+        eq("Off \u00b7 until you unplug", ChargeText.trackerLine(true, 5, "EXIT", null, null));
+        eq("Off \u00b7 until you unplug", ChargeText.trackerLine(true, 5, "STOPPED", null, null));
+        eq("Off \u00b7 charge finished", ChargeText.trackerLine(true, 5, "FINISHED", null, null));
+        eq("Off \u00b7 charge finished", ChargeText.trackerLine(true, 5, "FINISHED_FALLBACK", null, null));
         eq("Off \u00b7 turned off in Settings", ChargeText.trackerLine(false, 0, null, null));
         eq("Off \u00b7 turned off in Settings", ChargeText.trackerLine(false, 5, null, null));
         eq("Off \u00b7 Start refused: IllegalStateException", ChargeText.trackerLine(true, 0, "Start refused: IllegalStateException", null));
@@ -754,7 +758,11 @@ public final class ChargeScreenTests {
         last.endPct = 83;
         eq("Not charging \u00b7 last: +53 % \u00b7 59.3 kWh \u00b7 8 h 23 min", ChargeText.cardLine(true, 0, null, last));
         eq("No charges yet", ChargeText.cardLine(true, 0, null, null));
-        eq("Stopped for this charge", ChargeText.cardLine(true, 5, null, last));
+        eq("Off until you unplug", ChargeText.cardLine(true, 5, null, last));
+        eq("Off until you unplug", ChargeText.cardLine(true, 5, "EXIT", null, last));
+        eq("Off until you unplug", ChargeText.cardLine(true, 5, "STOPPED", null, last));
+        eq("Charge finished", ChargeText.cardLine(true, 5, "FINISHED", null, last));
+        eq("Charge finished", ChargeText.cardLine(true, 5, "FINISHED_FALLBACK", null, last));
         eq("Off in Settings", ChargeText.cardLine(false, 0, null, last));
         // home card last-session detail line
         java.util.TimeZone utc = java.util.TimeZone.getTimeZone("UTC");
@@ -769,6 +777,18 @@ public final class ChargeScreenTests {
                 && detail.contains("30 % \u2192 83 %") && detail.contains("Charger 64.5 kWh"), "cardDetail includes date, plug, peak kW, SoC range and charger kWh: " + detail);
         check(ChargeText.canStart(true, 5, null) && !ChargeText.canStart(true, 0, null) && !ChargeText.canStart(true, 5, tracking) && !ChargeText.canStart(false, 5, null),
                 "Start is offered only for a held tracker that is on and not running");
+        // F3 Option A: live auto-start on the Charging page runs ONLY when no hold is set, enabled, not exited, and nothing is already live/running
+        ChargeLog.Trace dummyTrace = new ChargeLog.Trace();
+        check(ChargeText.canAutoStart(true, 0, null, null, false), "auto-start allowed when enabled, no hold, not running, not exited");
+        check(!ChargeText.canAutoStart(true, 5, null, null, false), "auto-start refuses when a hold is set (finished or Exit)");
+        check(!ChargeText.canAutoStart(true, 0, null, null, true), "auto-start refuses after Exit");
+        check(!ChargeText.canAutoStart(false, 0, null, null, false), "auto-start refuses when disabled");
+        check(!ChargeText.canAutoStart(true, 0, tracking, null, false), "auto-start refuses when service already runs");
+        check(!ChargeText.canAutoStart(true, 0, null, dummyTrace, false), "auto-start refuses when live trace already exists");
+        // ChargeReader.chargingNow: true only when plugged AND battery reports CHARGING
+        check(ChargeReader.chargingNow(id -> id == ChargeReader.PLUG_STATE_ID ? "0x24130209" : id == ChargeReader.BATTERY_STATE_ID ? "0x201502" : "-1"), "chargingNow true when plugged and CHARGING");
+        check(!ChargeReader.chargingNow(id -> id == ChargeReader.PLUG_STATE_ID ? "0x24130209" : id == ChargeReader.BATTERY_STATE_ID ? "0x201501" : "-1"), "chargingNow false when plugged but not CHARGING");
+        check(!ChargeReader.chargingNow(id -> id == ChargeReader.PLUG_STATE_ID ? "0x2413020A" : id == ChargeReader.BATTERY_STATE_ID ? "0x201502" : "-1"), "chargingNow false when unplugged");
         // C19, C20: the record the service writes is what About and the card read; stale (another boot, from the clock's future, over 15 s old) reads as Off
         long boot = 7;
         String stored = new ChargeRecord("TRACKING", WALL, 100_000, boot, tracking[0], tracking[1]).encode();
@@ -781,14 +801,17 @@ public final class ChargeScreenTests {
         check(ChargeRecord.live(stored, 99_000, boot) == null, "a record written after now on the forward clock cannot be from this boot's service");
         check(ChargeRecord.live(null, 0, 0) == null && ChargeRecord.live("junk", 0, 0) == null && ChargeRecord.live("A\tx\ty\tz\tw\tv", 0, 0) == null, "none or damaged is none");
         check(!flat("ChargeStatus").contains("currentTimeMillis") && flat("ChargeStatus").contains("SystemClock.elapsedRealtime(),ChargeRecord.boot(context)"), "the stale rule reads the forward clock and the boot, never the wall clock");
-        // the service writes it on every tick and state change, and clears it when it ends
+        // F1: the service keeps the status record in memory on every tick and state change, and clears it on every end path (0 periodic charge.xml writes)
         String svc = flat("ChargeService");
-        check(svc.contains("store.setRecord(newChargeRecord(state.name(),recordSince,SystemClock.elapsedRealtime(),ChargeRecord.boot(this),note[0],note[1]).encode());"), "the record carries the state, since, the words and the write time");
+        check(svc.contains("ChargeLive.setRecord(newChargeRecord(state.name(),recordSince,SystemClock.elapsedRealtime(),ChargeRecord.boot(this),note[0],note[1]).encode());"), "the in-memory record carries the state, since, the words and the write time");
+        check(!svc.contains("store.setRecord("), "ChargeService never writes charge_record to charge.xml");
         check(svc.contains("if(state!=recordState){recordState=state;recordSince=now;}"), "since moves with a state change");
-        check(svc.contains("record();if(!foreground){showIfNeeded();}") && svc.contains("showIfNeeded();record();}"), "written on every tick and at the start");
-        check(count(svc, "store.setRecord(null);") == 2, "cleared when the service finishes or is destroyed");
-        check(flat("ChargeStatus").contains("ChargeRecord.live(newChargeStore.Prefs(context).record(),SystemClock.elapsedRealtime(),ChargeRecord.boot(context))") && !flat("ChargeStatus").contains("getActiveNotifications"),
-                "the screens read the record, not the notification");
+        check(svc.contains("record();if(!foreground){showIfNeeded();}") && svc.contains("showIfNeeded();record();}"), "updated on every tick and at the start");
+        check(count(svc, "ChargeLive.clear();") == 4, "cleared on refused begin, refused foreground start, finish and destroy");
+        check(flat("ChargeStatus").contains("ChargeRecord.live(ChargeLive.record(),SystemClock.elapsedRealtime(),ChargeRecord.boot(context))")
+                && flat("ChargeStatus").contains("prefs.clearLegacyRecord();")
+                && !flat("ChargeStatus").contains("getActiveNotifications"),
+                "the screens read the in-memory record, clean up legacy charge_record once, and never read notifications");
         // history analytics, disk usage formatting, average kW and per-session delete
         eq("0 B", ChargeText.bytes(0));
         eq("512 B", ChargeText.bytes(512));
@@ -920,12 +943,12 @@ public final class ChargeScreenTests {
         check(Pattern.compile("<activity android:name=\"com\\.zkerhub\\.link\\.app\\.ChargeActivity\" android:exported=\"false\"[^>]*uiMode[^>]*/>").matcher(manifest).find(),
                 "ChargeActivity is declared private, handling day and night itself");
         eq(1, count(manifest, "com.zkerhub.link.app.ChargeActivity"));
-        // the notification: Stop and Open, both immutable, Open opens the page
+        // the notification: Open only (Stop removed in F3), immutable, Open opens the page
         String service = flat("ChargeService");
         check(service.contains("PendingIntent.getActivity(this,") && service.contains("newIntent().setClassName(this,SettingsPages.CHARGE_SCREEN)") && service.contains("Theme.PENDING_IMMUTABLE"),
                 "Open is an immutable activity intent for ChargeActivity");
-        check(service.contains("addAction(newNotification.Action.Builder(0,\"Stop\",stop).build())") && service.contains("addAction(newNotification.Action.Builder(0,\"Open\",open).build())"),
-                "the notification has Stop and Open");
+        check(!service.contains("ACTION_STOP") && !service.contains("\"Stop\"") && service.contains("addAction(newNotification.Action.Builder(0,\"Open\",open).build())"),
+                "the notification has Open only and no Stop action (F3)");
         check(service.contains("setContentIntent(open)"), "a tap on the notification opens the page");
         eq(0, count(service, "READ_") + count(service, "getRunningServices"));
         // the page is named by a string, so the service names no screen class (the reach rule of ProbeTests); the string is the manifest's activity
@@ -947,14 +970,19 @@ public final class ChargeScreenTests {
             }
             eq(fine, all);
         }
-        // the page asks for the service only from Start, after its own read says the car is plugged in (C16 3), and then clears the hold (the service shows nothing while held)
+        // F3: manual Start reads the plug, clears the hold, then asks for the service; refresh auto-starts only with no hold (Option A) and never clears a hold
         String act = flat("ChargeActivity");
         check(act.contains("if(ChargeReader.plugged(CarFeed.sensors())){prefs.setHoldWall(0);ChargeService.start(ChargeActivity.this,ChargeTracker.OPEN);side.say(\"\");}"),
                 "Start reads the plug, clears the hold, then asks for the service as an open");
-        eq(1, count(act, "ChargeService.start("));
+        check(act.contains("ChargeText.canAutoStart(prefs.enabled(),prefs.holdWall(),note,fresh,OpenStart.exited())")
+                && act.contains("ChargeReader.chargingNow(CarFeed.sensors())"),
+                "refresh auto-starts only when no hold is set and the car reports charging");
+        eq(1, count(act, "setHoldWall(0)"));
+        eq(2, count(act, "ChargeService.start("));
         eq(0, count(act, "ChargeService.stop("));
-        // the page's one read of the car is that plug read: no sensor door, no charge reading, no second feed
-        check(!act.contains("CarSensors") && !act.contains("ChargeReader.read(") && count(act, "CarFeed.sensors()") == 1 && count(act, "ChargeReader.") == 1, "one read of the car, for the plug");
+        // the page's car reads stay strictly read-only through ChargeReader (plugged for Start, chargingNow for Option A): no sensor door, no ChargeReader.read
+        check(!act.contains("CarSensors") && !act.contains("ChargeReader.read(") && count(act, "CarFeed.sensors()") == 2 && count(act, "ChargeReader.") == 2,
+                "only read-only plug/charging checks on the car");
         // only the readings-side classes in the page may name the log: the status class reads the stored record, not the service
         String status = flat("ChargeStatus");
         check(status.contains("ChargeRecord.live(") && !status.contains("getActiveNotifications"), "the status reads the stored record");
